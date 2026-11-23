@@ -1,0 +1,77 @@
+import { Router } from "express";
+import Department from "../models/Department.js";
+import Event from "../models/Event.js";
+import Enquiry from "../models/Enquiry.js";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+
+const router = Router();
+router.use(requireAuth);
+
+router.get("/dashboard", async (req, res, next) => {
+  try {
+    const [departments, events, enquiries, newEnquiries] = await Promise.all([
+      Department.countDocuments(), Event.countDocuments(), Enquiry.countDocuments(), Enquiry.countDocuments({ status: "new" })
+    ]);
+    res.json({ counts: { departments, events, enquiries, newEnquiries }, admin: req.admin });
+  } catch (error) { next(error); }
+});
+
+router.get("/departments", async (req, res, next) => {
+  try { res.json({ items: await Department.find().sort({ order: 1, name: 1 }) }); }
+  catch (error) { next(error); }
+});
+router.post("/departments", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try { res.status(201).json({ item: await Department.create(req.body) }); }
+  catch (error) { next(error); }
+});
+router.put("/departments/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try {
+    const item = await Department.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: "Department not found" });
+    res.json({ item });
+  } catch (error) { next(error); }
+});
+router.delete("/departments/:id", requireRole("super_admin"), async (req, res, next) => {
+  try {
+    const item = await Department.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ message: "Department not found" });
+    res.json({ message: "Department deleted" });
+  } catch (error) { next(error); }
+});
+
+router.get("/events", async (req, res, next) => {
+  try { res.json({ items: await Event.find().sort({ createdAt: -1 }) }); }
+  catch (error) { next(error); }
+});
+router.post("/events", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try { res.status(201).json({ item: await Event.create(req.body) }); }
+  catch (error) { next(error); }
+});
+router.put("/events/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try {
+    const item = await Event.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: "Event not found" });
+    res.json({ item });
+  } catch (error) { next(error); }
+});
+router.delete("/events/:id", requireRole("super_admin"), async (req, res, next) => {
+  try {
+    const item = await Event.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ message: "Event not found" });
+    res.json({ message: "Event deleted" });
+  } catch (error) { next(error); }
+});
+
+router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try { res.json({ items: await Enquiry.find().sort({ createdAt: -1 }).limit(200) }); }
+  catch (error) { next(error); }
+});
+router.patch("/enquiries/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try {
+    const item = await Enquiry.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: "Enquiry not found" });
+    res.json({ item });
+  } catch (error) { next(error); }
+});
+
+export default router;
