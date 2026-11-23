@@ -2,6 +2,7 @@ import { Router } from "express";
 import Department from "../models/Department.js";
 import Event from "../models/Event.js";
 import Enquiry from "../models/Enquiry.js";
+import Notice from "../models/Notice.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 
 const router = Router();
@@ -9,10 +10,14 @@ router.use(requireAuth);
 
 router.get("/dashboard", async (req, res, next) => {
   try {
-    const [departments, events, enquiries, newEnquiries] = await Promise.all([
-      Department.countDocuments(), Event.countDocuments(), Enquiry.countDocuments(), Enquiry.countDocuments({ status: "new" })
+    const [departments, events, enquiries, newEnquiries, notices] = await Promise.all([
+      Department.countDocuments(),
+      Event.countDocuments(),
+      Enquiry.countDocuments(),
+      Enquiry.countDocuments({ status: "new" }),
+      Notice.countDocuments()
     ]);
-    res.json({ counts: { departments, events, enquiries, newEnquiries }, admin: req.admin });
+    res.json({ counts: { departments, events, enquiries, newEnquiries, notices }, admin: req.admin });
   } catch (error) { next(error); }
 });
 
@@ -59,6 +64,29 @@ router.delete("/events/:id", requireRole("super_admin"), async (req, res, next) 
     const item = await Event.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: "Event not found" });
     res.json({ message: "Event deleted" });
+  } catch (error) { next(error); }
+});
+
+router.get("/notices", async (req, res, next) => {
+  try { res.json({ items: await Notice.find().sort({ date: -1 }) }); }
+  catch (error) { next(error); }
+});
+router.post("/notices", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try { res.status(201).json({ item: await Notice.create(req.body) }); }
+  catch (error) { next(error); }
+});
+router.put("/notices/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try {
+    const item = await Notice.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: "Notice not found" });
+    res.json({ item });
+  } catch (error) { next(error); }
+});
+router.delete("/notices/:id", requireRole("super_admin"), async (req, res, next) => {
+  try {
+    const item = await Notice.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ message: "Notice not found" });
+    res.json({ message: "Notice deleted" });
   } catch (error) { next(error); }
 });
 

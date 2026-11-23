@@ -1,12 +1,22 @@
 import "./globals.css";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
+import FloatingActions from "../components/FloatingActions";
 
 export const metadata = {
-  title: "JITS | Shaping Futures. Building Excellence.",
-  description: "Explore academics, campus life, admissions and opportunities at Jayamukhi Institute of Technological Sciences."
+  title: "JITS | Jayamukhi Institute of Technological Sciences",
+  description: "Explore academics, campus life, faculty, placements, admissions and opportunities at Jayamukhi Institute of Technological Sciences (JITS)."
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body><SiteHeader />{children}<SiteFooter /></body></html>;
+  return (
+    <html lang="en">
+      <body>
+        <SiteHeader />
+        {children}
+        <FloatingActions />
+        <SiteFooter />
+      </body>
+    </html>
+  );
 }
