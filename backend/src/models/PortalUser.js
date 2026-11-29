@@ -1,0 +1,16 @@
+import mongoose from "mongoose";
+const portalUserSchema=new mongoose.Schema({
+ name:{type:String,required:true,trim:true},
+ email:{type:String,required:true,unique:true,lowercase:true,trim:true},
+ mobile:{type:String,required:true,trim:true},
+ passwordHash:{type:String,required:true},
+ role:{type:String,enum:["student","faculty"],required:true},
+ rollNumber:{type:String,default:"",trim:true},
+ department:{type:String,default:""},
+ semester:{type:String,default:""},
+ attendance:[{subject:String,percentage:Number}],
+ results:[{subject:String,internal:Number,external:Number,total:Number,grade:String,status:String}],
+ hallTicketUrl:{type:String,default:""},
+ active:{type:Boolean,default:true}
+},{timestamps:true});
+export default mongoose.model("PortalUser",portalUserSchema);
