@@ -10,19 +10,22 @@ const milestones = [
   ["04","Looking ahead","Share the institution's current priorities, aspirations and future plans."]
 ];
 const fadeUp = { hidden:{opacity:0,y:32}, visible:{opacity:1,y:0} };
+const campusImage = "https://cache.careers360.mobi/media/presets/720X480/colleges/social-media/media-gallery/4120/2020/8/20/Campus%20View%20of%20Jayamukhi%20Institute%20of%20Technological%20Sciences%20Narsampet_Campus-View.jpg";
 
 export default function AboutPage() {
   return <main className="overflow-hidden bg-[#F7F6F0]">
     <section className="relative isolate flex min-h-[650px] items-end overflow-hidden bg-[#14231F] py-20 text-white md:min-h-[760px] md:py-28">
-      <motion.div initial={{scale:1.16,filter:"brightness(.65)"}} animate={{scale:1,filter:"brightness(1)"}} transition={{duration:2.2,ease:[0.16,1,0.3,1]}} className="absolute inset-0"><Image src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=2000&q=90" alt="University campus architecture" fill priority unoptimized className="object-cover opacity-50"/></motion.div>
-      <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/95 via-[#10231D]/65 to-[#10231D]/15"/>
-      <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-transparent"/>
+      <motion.div initial={{scale:1.12,filter:"brightness(.72)"}} animate={{scale:1,filter:"brightness(1)"}} transition={{duration:2.2,ease:[0.16,1,0.3,1]}} className="absolute inset-0">
+        <Image src={campusImage} alt="Jayamukhi Institute of Technological Sciences campus building in Narsampet" fill priority unoptimized sizes="100vw" className="object-cover object-center opacity-90"/>
+      </motion.div>
+      <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/90 via-[#10231D]/55 to-[#10231D]/10"/>
+      <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/80 via-[#10231D]/10 to-[#10231D]/20"/>
       <div className="container-wide relative z-10">
         <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:1.05,delay:.25,ease:[0.16,1,0.3,1]}}>
           <motion.p initial={{opacity:0,letterSpacing:"0.45em"}} animate={{opacity:1,letterSpacing:"0.22em"}} transition={{duration:1.1,delay:.45}} className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</motion.p>
           <motion.h1 initial={{opacity:0,y:70,filter:"blur(12px)"}} animate={{opacity:1,y:0,filter:"blur(0px)"}} transition={{duration:1.15,delay:.55,ease:[0.16,1,0.3,1]}} className="max-w-5xl text-5xl leading-[.96] tracking-[-.065em] md:text-7xl lg:text-[6.7rem]">A place to learn.<br/><span className="font-serif italic font-normal text-[#D8BD8A]">A future to shape.</span></motion.h1>
           <div className="mt-12 flex flex-col justify-between gap-8 border-t border-white/25 pt-7 md:flex-row md:items-end">
-            <p className="max-w-xl text-sm leading-7 text-white/70 md:text-base">Discover the purpose, people and possibilities behind Jayamukhi Institute of Technological Sciences. This institutional profile is ready for verified college-approved content.</p>
+            <p className="max-w-xl text-sm leading-7 text-white/85 md:text-base">Discover the purpose, people and possibilities behind Jayamukhi Institute of Technological Sciences. This institutional profile is ready for verified college-approved content.</p>
             <a href="#our-purpose" className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[.16em] text-[#D8BD8A]">Discover our purpose <ArrowDownRight size={17}/></a>
           </div>
         </motion.div>
@@ -36,7 +39,7 @@ export default function AboutPage() {
     </section>
 
     <section className="grid min-h-[480px] md:grid-cols-2">
-      <div className="relative min-h-[360px]"><Image src="https://d13loartjoc1yn.cloudfront.net/upload/institute/images/large/240528030927_banner5.webp" alt="Students on a university campus" fill unoptimized className="object-cover"/></div>
+      <div className="relative min-h-[360px]"><Image src="https://d13loartjoc1yn.cloudfront.net/upload/institute/images/large/240528030927_banner5.webp" alt="Jayamukhi Institute entrance and students" fill unoptimized className="object-cover"/></div>
       <div className="flex flex-col justify-center bg-[#17372D] px-8 py-16 text-white md:px-16 lg:px-24"><p className="eyebrow text-[#D8BD8A]">Learning beyond limits</p><h2 className="mt-6 text-4xl leading-tight tracking-tight md:text-5xl">Ideas grow when people come together.</h2><p className="mt-6 max-w-lg text-sm leading-7 text-white/65">Showcase the learning environment, student experiences, faculty guidance and campus opportunities that define the JITS community.</p></div>
     </section>
 
