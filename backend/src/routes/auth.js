@@ -28,7 +28,7 @@ router.post("/faculty/register", async (req,res,next)=>{
   if(!name||!email||!mobile||!password||String(password).length<8) return res.status(400).json({message:"Name, email, mobile and password (minimum 8 characters) are required"});
   if(await PortalUser.findOne({email:String(email).toLowerCase().trim()})) return res.status(409).json({message:"An account already exists for this email"});
   const user=await PortalUser.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),role:"faculty"});
-  const token=jwt.sign({sub:user._id.toString(),role:user.role},process.env.JWT_SECRET,{expiresIn:"1d"});
+  const token=jwt.sign({sub:user._id.toString(),role:user.role,kind:"portal"},process.env.JWT_SECRET,{expiresIn:"1d"});
   res.status(201).json({token,user:{id:user._id,name:user.name,email:user.email,role:user.role}});
  } catch(error){next(error);}
 });
