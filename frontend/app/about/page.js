@@ -10,13 +10,13 @@ const milestones = [
   ["04","Looking ahead","Share the institution's current priorities, aspirations and future plans."]
 ];
 const fadeUp = { hidden:{opacity:0,y:32}, visible:{opacity:1,y:0} };
-const campusImage = "https://cache.careers360.mobi/media/presets/720X480/colleges/social-media/media-gallery/4120/2020/8/20/Campus%20View%20of%20Jayamukhi%20Institute%20of%20Technological%20Sciences%20Narsampet_Campus-View.jpg";
+const campusImage = "https://www.targetadmission.com/storage/img/colleges/IMG-1-7351531.webp";
 
 export default function AboutPage() {
   return <main className="overflow-hidden bg-[#F7F6F0]">
     <section className="relative isolate flex min-h-[650px] items-end overflow-hidden bg-[#14231F] py-20 text-white md:min-h-[760px] md:py-28">
       <motion.div initial={{scale:1.12,filter:"brightness(.72)"}} animate={{scale:1,filter:"brightness(1)"}} transition={{duration:2.2,ease:[0.16,1,0.3,1]}} className="absolute inset-0">
-        <Image src={campusImage} alt="Jayamukhi Institute of Technological Sciences campus building in Narsampet" fill priority unoptimized sizes="100vw" className="object-cover object-center opacity-90"/>
+        <Image src={campusImage} alt="Jayamukhi Institute of Technological Sciences main campus building and entrance" fill priority unoptimized sizes="100vw" className="object-cover object-center opacity-90"/>
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/90 via-[#10231D]/55 to-[#10231D]/10"/>
       <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/80 via-[#10231D]/10 to-[#10231D]/20"/>
