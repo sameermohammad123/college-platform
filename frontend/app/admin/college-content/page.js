@@ -137,7 +137,7 @@ export default function CollegeContentAdminPage() {
               return <label key={key} className="mt-4 block text-xs font-semibold capitalize">{key.replace(/([A-Z])/g, " $1")}
                 {booleanField ? <input type="checkbox" checked={value} onChange={e => setDraft({ ...draft, [key]: e.target.checked })} className="ml-3"/> :
                   longField ? <textarea value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} rows={key === "description" ? 3 : 2} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/> :
-                  <input required={key === "password" ? !editingId : ["name","code","department","studentName","batch","company","packageLpa","category","email","mobile","rollNumber"].includes(key)} type={key === "packageLpa" ? "number" : key === "password" ? "password" : "text"} step={key === "packageLpa" ? "0.01" : undefined} value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/>}
+                  <input required={key === "password" ? !editingId : ["name","code","department","studentName","batch","company","packageLpa","category","email","mobile","rollNumber","title"].includes(key)} type={key === "packageLpa" ? "number" : key === "password" ? "password" : "text"} step={key === "packageLpa" ? "0.01" : undefined} value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/>}
               </label>;
             })}
 }
