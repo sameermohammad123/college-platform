@@ -3,7 +3,7 @@ import Link from "next/link";
 import {motion} from "framer-motion";
 import {ArrowUpRight,GraduationCap,BookOpen} from "lucide-react";
 const groups=[
- {code:"BTECH",name:"B.Tech",desc:"Undergraduate engineering programmes",courses:["Computer Science & Engineering (CSE)","CSE – Artificial Intelligence & Machine Learning","CSE – Data Science","Electronics & Communication Engineering (ECE)","Electrical & Electronics Engineering (EEE)","Mechanical Engineering","Civil Engineering"]},
+ {code:"BTECH",name:"B.Tech",desc:"Undergraduate engineering programmes",courses:["Computer Science & Engineering (CSE)","CSE – Artificial Intelligence & Machine Learning","CSE – Data Science","Electronics & Communication Engineering (ECE)","Electrical & Electronics Engineering (EEE)","Mechanical Engineering","Civil Engineering","M.Tech","MBA"]},
  {code:"JCPN",name:"JCPN",desc:"College programmes and learning facilities",courses:["Academic programmes","Department facilities","Practical learning"]},
  {code:"JIPS",name:"JIPS",desc:"College programmes and learning facilities",courses:["Academic programmes","Department facilities","Practical learning"]},
  {code:"PG",name:"Postgraduate & Management",desc:"Advanced engineering and management education",courses:["M.Tech","MBA"]}
