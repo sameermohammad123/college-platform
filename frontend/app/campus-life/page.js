@@ -1,66 +1,13 @@
 "use client";
-
-import { useEffect } from "react";
-import CampusLifeHero from "../../components/campus-life/CampusLifeHero";
-import CampusOverview from "../../components/campus-life/CampusOverview";
-import EventsCelebrations from "../../components/campus-life/EventsCelebrations";
-import SportsRecreation from "../../components/campus-life/SportsRecreation";
-import StudentClubs from "../../components/campus-life/StudentClubs";
-import { ArrowUp } from "lucide-react";
-
-export default function CampusLifePage() {
-  useEffect(() => {
-    let ctx;
-    let cancelled = false;
-    (async () => {
-      const gsapModule = await import("gsap");
-      const scrollModule = await import("gsap/ScrollTrigger");
-      if (cancelled) return;
-      const gsap = gsapModule.gsap || gsapModule.default;
-      const ScrollTrigger = scrollModule.ScrollTrigger || scrollModule.default;
-      gsap.registerPlugin(ScrollTrigger);
-      ctx = gsap.context(() => {
-        gsap.fromTo(".campus-hero .campus-reveal",
-          { y: 48, opacity: 0 },
-          { y: 0, opacity: 1, duration: 1, stagger: 0.16, ease: "power3.out", delay: 0.15 }
-        );
-        gsap.utils.toArray(".campus-section").forEach((section) => {
-          const reveals = section.querySelectorAll(".campus-reveal");
-          if (reveals.length) {
-            gsap.fromTo(reveals, { y: 42, opacity: 0 }, {
-              y: 0, opacity: 1, duration: 0.85, stagger: 0.12, ease: "power3.out",
-              scrollTrigger: { trigger: section, start: "top 78%", once: true }
-            });
-          }
-        });
-        gsap.utils.toArray(".campus-card, .campus-event, .campus-club").forEach((item, index) => {
-          gsap.fromTo(item, { y: 48, opacity: 0 }, {
-            y: 0, opacity: 1, duration: 0.8, delay: (index % 3) * 0.08, ease: "power3.out",
-            scrollTrigger: { trigger: item, start: "top 88%", once: true }
-          });
-        });
-        gsap.to(".campus-hero-image", {
-          yPercent: 16, ease: "none",
-          scrollTrigger: { trigger: ".campus-hero", start: "top top", end: "bottom top", scrub: true }
-        });
-      });
-    })();
-    return () => { cancelled = true; if (ctx) ctx.revert(); };
-  }, []);
-
-  return (
-    <main className="campus-life-page overflow-hidden">
-      <CampusLifeHero />
-      <CampusOverview />
-      <EventsCelebrations />
-      <SportsRecreation />
-      <StudentClubs />
-      <section className="bg-[#f7f6f0] py-20">
-        <div className="container-wide flex flex-col items-start justify-between gap-7 border-t border-[#cfd5cb] pt-8 md:flex-row md:items-center">
-          <div><p className="eyebrow text-[#947344]">Your campus story</p><h2 className="mt-3 text-3xl tracking-tight md:text-5xl">There is more to discover.</h2></div>
-          <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex items-center gap-3 border-b border-[#987b4c] pb-3 text-xs font-bold uppercase tracking-widest">Back to top <ArrowUp size={15}/></a>
-        </div>
-      </section>
-    </main>
-  );
+import {useEffect,useState} from "react";
+import {apiRequest} from "../../lib/api";
+import {BookOpen,FlaskConical,MapPin,Play} from "lucide-react";
+const groups=[{name:"Library",code:"LIBRARY",description:"Reading, reference and digital learning spaces."},{name:"Ground & Sports",code:"SPORTS",description:"Outdoor recreation and sports facilities."},{name:"Laboratories",code:"LAB",description:"Hands-on learning spaces for every department."}];
+export default function CampusLifePage(){
+ const [items,setItems]=useState([]),[selected,setSelected]=useState("All");
+ useEffect(()=>{apiRequest("/public/facilities").then(r=>setItems(r.items||[])).catch(()=>setItems([]));},[]);
+ const visible=items.filter(x=>selected==="All"||x.category.toLowerCase().includes(selected.toLowerCase())||x.name.toLowerCase().includes(selected.toLowerCase()));
+ return <main className="min-h-screen bg-[#F7F6F0] text-[#14231F]"><section className="bg-[#10251E] py-24 text-white md:py-32"><div className="container-wide"><p className="eyebrow text-[#D8BD8A]">JITS · Campus experience</p><h1 className="mt-7 max-w-4xl text-5xl md:text-7xl">Explore the spaces <i className="font-serif font-normal text-[#D8BD8A]">that shape you.</i></h1><p className="mt-6 max-w-xl text-sm leading-7 text-white/65">Choose a campus area to discover facilities and department-specific laboratories.</p></div></section>
+ <section className="container-wide py-14"><div className="grid gap-4 md:grid-cols-3">{groups.map((g,i)=><button key={g.code} onClick={()=>setSelected(g.name==="Laboratories"?"LAB":g.name==="Library"?"LIBRARY":"SPORTS")} className="border bg-white p-7 text-left transition hover:-translate-y-1 hover:border-[#987C4E]"><span className="text-[#987C4E]">{i===0?<BookOpen/>:i===1?<MapPin/>:<FlaskConical/>}</span><h2 className="mt-8 text-2xl">{g.name}</h2><p className="mt-2 text-sm leading-6 text-[#68746D]">{g.description}</p></button>)}</div><div className="mt-12 flex flex-wrap items-center justify-between gap-4"><div><p className="eyebrow text-[#987C4E]">Discover campus</p><h2 className="mt-2 text-3xl">Facilities & labs</h2></div><button onClick={()=>setSelected("All")} className="border bg-white px-4 py-2 text-xs">Show all areas</button></div>
+ {visible.length===0?<div className="mt-8 border border-dashed bg-white p-12 text-center"><h3 className="text-xl">Facility details will appear here</h3><p className="mt-2 text-sm text-[#68746D]">The admin team can publish the library, sports areas and labs for each department or college.</p></div>:<div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">{visible.map(f=><article key={f._id} className="overflow-hidden border bg-white"><div className="h-52 bg-[#E6E9E2]">{f.images?.[0]&&<img src={f.images[0]} alt={f.name} className="h-full w-full object-cover"/>}</div><div className="p-6"><p className="eyebrow text-[#987C4E]">{f.collegeCode} · {f.category}</p><h3 className="mt-3 text-xl">{f.name}</h3><p className="mt-3 text-sm leading-6 text-[#68746D]">{f.description}</p>{f.videoUrl&&<a href={f.videoUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-xs font-bold"><Play size={14}/> View facility demo</a>}</div></article>)}</div>}</section></main>;
 }
