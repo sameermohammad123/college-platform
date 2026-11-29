@@ -36,7 +36,7 @@ export default function AboutPage() {
     </section>
 
     <section className="grid min-h-[480px] md:grid-cols-2">
-      <div className="relative min-h-[360px]"><Image src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85" alt="Students on a university campus" fill unoptimized className="object-cover"/></div>
+      <div className="relative min-h-[360px]"><Image src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=85" alt="Students on a university campus" fill unoptimized className="object-cover"/></div>
       <div className="flex flex-col justify-center bg-[#17372D] px-8 py-16 text-white md:px-16 lg:px-24"><p className="eyebrow text-[#D8BD8A]">Learning beyond limits</p><h2 className="mt-6 text-4xl leading-tight tracking-tight md:text-5xl">Ideas grow when people come together.</h2><p className="mt-6 max-w-lg text-sm leading-7 text-white/65">Showcase the learning environment, student experiences, faculty guidance and campus opportunities that define the JITS community.</p></div>
     </section>
 
