@@ -10,6 +10,7 @@ import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import publicRoutes from "./routes/public.js";
 import adminRoutes from "./routes/admin.js";
+import collegeContentRoutes from "./routes/collegeContent.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -26,6 +27,7 @@ app.get("/api/health", (req, res) => res.json({ status: "ok", service: "JITS API
 app.use("/api/auth", authRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api", collegeContentRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
