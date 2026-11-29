@@ -11,6 +11,13 @@ const portalUserSchema=new mongoose.Schema({
  attendance:[{subject:String,percentage:Number}],
  results:[{subject:String,internal:Number,external:Number,total:Number,grade:String,status:String}],
  hallTicketUrl:{type:String,default:""},
+ profilePhotoUrl:{type:String,default:""},
+ designation:{type:String,default:""},
+ qualification:{type:String,default:""},
+ experience:{type:String,default:""},
+ specialization:{type:String,default:""},
+ bio:{type:String,default:""},
+ teachingVideo:{type:String,default:""},
  active:{type:Boolean,default:true}
 },{timestamps:true});
 export default mongoose.model("PortalUser",portalUserSchema);
