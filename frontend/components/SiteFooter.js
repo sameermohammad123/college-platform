@@ -37,9 +37,9 @@ export default function SiteFooter() {
           <div className="mt-4 grid gap-2.5 text-xs text-white/75">
             <Link href="/placements" className="hover:text-white transition-colors">Training & Placements (T&P)</Link>
             <Link href="/campus-life" className="hover:text-white transition-colors">Campus Life & Clubs</Link>
-            <Link href="/gallery" className="hover:text-white transition-colors">Campus Photo Gallery</Link>
             <Link href="/news" className="hover:text-white transition-colors">Official Circulars & News</Link>
-            <Link href="/admin/login" className="hover:text-white transition-colors">Staff & Admin Login</Link>
+            <Link href="/login" className="hover:text-white transition-colors">Student & Faculty Login</Link>
+            <Link href="/admin/login" className="hover:text-white transition-colors">Admin Login</Link>
           </div>
         </div>
 
