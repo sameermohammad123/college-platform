@@ -2,28 +2,28 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiRequest } from "../../../lib/api";
+import { apiRequest, getApiUrl } from "../../../lib/api";
 import { RefreshCw, Plus, Trash2, Save } from "lucide-react";
 
 const resources = {
   colleges: { label: "Colleges", fields: ["name", "code", "category", "description", "courses"] },
   faculty: { label: "Faculty", fields: ["name", "designation", "department", "qualification", "experience", "email", "photo", "teachingVideo", "status", "approved"] },
   placements: { label: "Placements", fields: ["studentName", "department", "batch", "company", "companyLogo", "packageLpa", "photo", "published", "verified"] },
-  facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "description", "images", "videoUrl", "active"] }
+  facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "description", "images", "videoUrl", "active"] },\n  notices: { label: "Notices", fields: ["title", "slug", "category", "summary", "content", "attachmentUrl", "isUrgent", "active"] }
 };
 
 const emptyDraft = {
   colleges: { name: "", code: "", category: "engineering", description: "", courses: "" },
   faculty: { name: "", designation: "", department: "", qualification: "", experience: "", email: "", photo: "", teachingVideo: "", status: "active", approved: false },
   placements: { studentName: "", department: "", batch: "", company: "", companyLogo: "", packageLpa: "", photo: "", published: false, verified: false },
-  facilities: { collegeCode: "JITS", name: "", category: "", description: "", images: "", videoUrl: "", active: true }
+  facilities: { collegeCode: "JITS", name: "", category: "", description: "", images: "", videoUrl: "", active: true },\n  notices: { title: "", slug: "", category: "general", summary: "", content: "", attachmentUrl: "", isUrgent: false, active: true }
 };
 
 function preparePayload(resource, draft) {
   const payload = { ...draft };
   if (resource === "colleges") payload.courses = draft.courses.split(",").map(x => x.trim()).filter(Boolean);
   if (resource === "facilities") payload.images = draft.images.split(",").map(x => x.trim()).filter(Boolean);
-  if (resource === "placements") payload.packageLpa = Number(draft.packageLpa);
+  if (resource === "placements") payload.packageLpa = Number(draft.packageLpa);\n  if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
   if (resource === "faculty") payload.specialization = [];
   return payload;
 }
@@ -36,7 +36,7 @@ export default function CollegeContentAdminPage() {
   const [draft, setDraft] = useState(emptyDraft.colleges);
   const [editingId, setEditingId] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [uploading, setUploading] = useState(false);
 
   const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
@@ -130,7 +130,7 @@ export default function CollegeContentAdminPage() {
                   <input required={["name","code","department","studentName","batch","company","packageLpa","category"].includes(key)} type={key === "packageLpa" ? "number" : "text"} step={key === "packageLpa" ? "0.01" : undefined} value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/>}
               </label>;
             })}
-            <div className="mt-6 flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 bg-[#17372D] px-5 py-3 text-xs font-bold text-white disabled:opacity-50"><Save size={15}/>{editingId ? "Save changes" : "Create record"}</button>{editingId && <button type="button" onClick={() => { setEditingId(""); setDraft(emptyDraft[resource]); }} className="border px-4 py-3 text-xs">Cancel</button>}</div>
+            {resource === "notices" && <label className="mt-5 block border border-dashed border-[#C9CEC5] p-4 text-xs font-semibold">Upload A4 notice (PDF / JPG / PNG)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="mt-3 block w-full text-xs" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; const data=new FormData(); data.append("file",file); setUploading(true); setError(""); try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body:data}); const result=await response.json(); if(!response.ok) throw new Error(result.message||"Upload failed"); setDraft(prev=>({...prev,attachmentUrl:result.url})); } catch(err){setError(err.message);} finally{setUploading(false);} }}/><span className="mt-2 block font-normal text-[#68746D]">{uploading ? "Uploading file…" : draft.attachmentUrl ? "Uploaded: "+draft.attachmentUrl : "Maximum 12 MB. Upload first, then create the notice."}</span></label>}\n            <div className="mt-6 flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 bg-[#17372D] px-5 py-3 text-xs font-bold text-white disabled:opacity-50"><Save size={15}/>{editingId ? "Save changes" : "Create record"}</button>{editingId && <button type="button" onClick={() => { setEditingId(""); setDraft(emptyDraft[resource]); }} className="border px-4 py-3 text-xs">Cancel</button>}</div>
             {resource === "placements" && <p className="mt-4 text-xs leading-5 text-amber-800">Only publish placement records after verifying the student, company and package details.</p>}
           </form>
 
