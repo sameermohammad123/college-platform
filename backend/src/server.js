@@ -11,7 +11,7 @@ import authRoutes from "./routes/auth.js";
 import publicRoutes from "./routes/public.js";
 import adminRoutes from "./routes/admin.js";
 import collegeContentRoutes from "./routes/collegeContent.js";
-import uploadRoutes from "./routes/uploads.js";
+import uploadRoutes from "./routes/uploads.js";\nimport portalRoutes from "./routes/portal.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -25,7 +25,7 @@ app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "JITS API" }));
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authRoutes);\napp.use("/api/portal", portalRoutes);\napp.use("/api/admin", portalRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/uploads", uploadRoutes);
