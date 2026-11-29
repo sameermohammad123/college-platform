@@ -141,7 +141,7 @@ export default function PlacementsPage() {
               <button
                 key={filter}
                 onClick={() => setSelectedFilter(filter)}
-                className={}
+                className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${selectedFilter === filter ? "border-[#183D32] bg-[#183D32] text-white" : "border-[#14231F]/15 bg-white text-[#14231F] hover:border-[#C7A66A]"}`}
               >
                 {filter}
               </button>
