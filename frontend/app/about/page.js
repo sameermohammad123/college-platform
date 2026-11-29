@@ -18,9 +18,9 @@ export default function AboutPage() {
       <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/95 via-[#10231D]/65 to-[#10231D]/15"/>
       <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-transparent"/>
       <div className="container-wide relative z-10">
-        <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:1.05,delay:.25,ease:[0.16,1,0.3,1]}}>\n          <motion.p initial={{opacity:0,letterSpacing:"0.45em"}} animate={{opacity:1,letterSpacing:"0.22em"}} transition={{duration:1.1,delay:.45}} className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</motion.p>
-          <p className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</p>
-
+        <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:1.05,delay:.25,ease:[0.16,1,0.3,1]}}>
+          <motion.p initial={{opacity:0,letterSpacing:"0.45em"}} animate={{opacity:1,letterSpacing:"0.22em"}} transition={{duration:1.1,delay:.45}} className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</motion.p>
+          <motion.h1 initial={{opacity:0,y:70,filter:"blur(12px)"}} animate={{opacity:1,y:0,filter:"blur(0px)"}} transition={{duration:1.15,delay:.55,ease:[0.16,1,0.3,1]}} className="max-w-5xl text-5xl leading-[.96] tracking-[-.065em] md:text-7xl lg:text-[6.7rem]">A place to learn.<br/><span className="font-serif italic font-normal text-[#D8BD8A]">A future to shape.</span></motion.h1>
           <div className="mt-12 flex flex-col justify-between gap-8 border-t border-white/25 pt-7 md:flex-row md:items-end">
             <p className="max-w-xl text-sm leading-7 text-white/70 md:text-base">Discover the purpose, people and possibilities behind Jayamukhi Institute of Technological Sciences. This institutional profile is ready for verified college-approved content.</p>
             <a href="#our-purpose" className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[.16em] text-[#D8BD8A]">Discover our purpose <ArrowDownRight size={17}/></a>
