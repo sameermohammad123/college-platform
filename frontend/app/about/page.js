@@ -1,18 +1,50 @@
+"use client";
 import Image from "next/image";
-import SectionHeading from "../../components/SectionHeading";
+import { motion } from "framer-motion";
+import { ArrowDownRight, ArrowUpRight, Compass, Lightbulb, Target } from "lucide-react";
 
 const milestones = [
-  ["Institutional beginnings", "Add the verified year of establishment and the founding story approved by JITS."],
-  ["Academic growth", "Add verified milestones covering programme introductions and department development."],
-  ["Campus development", "Add approved information about facilities, laboratories and learning spaces."],
-  ["Looking ahead", "Share the institution's current priorities, aspirations and future plans."]
+  ["01","Institutional beginnings","Add the verified year of establishment and the founding story approved by JITS."],
+  ["02","Academic growth","Add verified milestones covering programme introductions and department development."],
+  ["03","Campus development","Add approved information about facilities, laboratories and learning spaces."],
+  ["04","Looking ahead","Share the institution's current priorities, aspirations and future plans."]
 ];
+const fadeUp = { hidden:{opacity:0,y:32}, visible:{opacity:1,y:0} };
 
 export default function AboutPage() {
-  return <main className="pt-28">
-    <section className="container-wide py-20 md:py-28"><p className="eyebrow text-[#8A7047]">About the institution</p><h1 className="display mt-7 max-w-5xl">A story of learning, <span className="font-serif italic font-normal text-[#987C4E]">ambition</span> and possibility.</h1><p className="mt-9 max-w-2xl text-base leading-8 text-muted">Introduce the approved institutional profile of Jayamukhi Institute of Technological Sciences here. This content is a placeholder until verified by the college.</p></section>
-    <div className="relative h-[440px]"><Image src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1800&q=85" alt="University building" fill unoptimized className="object-cover"/></div>
-    <section className="container-wide grid gap-12 py-24 md:grid-cols-2"><SectionHeading eyebrow="Our purpose" title="Learning with direction."/><div className="grid gap-8"><div className="border-t border-[#C9CEC5] pt-6"><h2 className="text-2xl">Vision</h2><p className="mt-3 text-sm leading-7 text-muted">Insert the official JITS vision statement.</p></div><div className="border-t border-[#C9CEC5] pt-6"><h2 className="text-2xl">Mission</h2><p className="mt-3 text-sm leading-7 text-muted">Insert the official JITS mission statement and approved objectives.</p></div></div></section>
-    <section className="bg-[#E8E9E1] py-24"><div className="container-wide"><SectionHeading eyebrow="Our journey" title="Milestones that move us forward." description="An interactive institutional timeline can be populated with verified history, achievements and key developments."/><div className="mt-14 max-w-3xl">{milestones.map(([title,desc],i)=><div key={title} className="grid grid-cols-[55px_1fr] gap-5 border-t border-[#C9CEC5] py-8"><span className="text-sm text-[#987C4E]">0{i+1}</span><div><h3 className="text-2xl">{title}</h3><p className="mt-3 text-sm leading-7 text-muted">{desc}</p></div></div>)}</div></div></section>
+  return <main className="overflow-hidden bg-[#F7F6F0]">
+    <section className="relative isolate flex min-h-[650px] items-end overflow-hidden bg-[#14231F] py-20 text-white md:min-h-[760px] md:py-28">
+      <Image src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=2000&q=90" alt="University campus architecture" fill priority unoptimized className="object-cover opacity-35"/>
+      <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/95 via-[#10231D]/65 to-[#10231D]/15"/>
+      <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-transparent"/>
+      <div className="container-wide relative z-10">
+        <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:.85,ease:"easeOut"}}>
+          <p className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</p>
+          <h1 className="max-w-5xl text-5xl leading-[.96] tracking-[-.065em] md:text-7xl lg:text-[6.7rem]">A place to learn.<br/><span className="font-serif italic font-normal text-[#D8BD8A]">A future to shape.</span></h1>
+          <div className="mt-12 flex flex-col justify-between gap-8 border-t border-white/25 pt-7 md:flex-row md:items-end">
+            <p className="max-w-xl text-sm leading-7 text-white/70 md:text-base">Discover the purpose, people and possibilities behind Jayamukhi Institute of Technological Sciences. This institutional profile is ready for verified college-approved content.</p>
+            <a href="#our-purpose" className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[.16em] text-[#D8BD8A]">Discover our purpose <ArrowDownRight size={17}/></a>
+          </div>
+        </motion.div>
+      </div>
+      <div className="absolute right-[8%] top-[20%] hidden h-56 w-56 rounded-full border border-white/20 md:block"/><div className="absolute right-[12%] top-[24%] hidden h-40 w-40 rounded-full border border-[#D8BD8A]/35 md:block"/>
+    </section>
+
+    <section id="our-purpose" className="container-wide grid gap-12 py-20 md:grid-cols-[.8fr_1.2fr] md:py-28">
+      <motion.div initial="hidden" whileInView="visible" viewport={{once:true}} variants={fadeUp}><p className="eyebrow text-[#987C4E]">Our perspective</p><h2 className="mt-5 text-4xl leading-tight tracking-[-.045em] md:text-5xl">Education should open doors to <span className="font-serif italic text-[#987C4E]">possibility.</span></h2></motion.div>
+      <motion.div initial="hidden" whileInView="visible" viewport={{once:true}} variants={fadeUp} transition={{delay:.12}}><p className="text-xl leading-relaxed tracking-tight md:text-2xl">A strong learning community gives people the confidence to question, experiment and contribute.</p><p className="mt-6 max-w-xl text-sm leading-7 text-muted">Use this space to introduce the approved institutional profile, history and educational approach of Jayamukhi Institute of Technological Sciences. The wording below is intentionally a placeholder until the college confirms its official statements.</p></motion.div>
+    </section>
+
+    <section className="grid min-h-[480px] md:grid-cols-2">
+      <div className="relative min-h-[360px]"><Image src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=85" alt="Students on a university campus" fill unoptimized className="object-cover"/></div>
+      <div className="flex flex-col justify-center bg-[#17372D] px-8 py-16 text-white md:px-16 lg:px-24"><p className="eyebrow text-[#D8BD8A]">Learning beyond limits</p><h2 className="mt-6 text-4xl leading-tight tracking-tight md:text-5xl">Ideas grow when people come together.</h2><p className="mt-6 max-w-lg text-sm leading-7 text-white/65">Showcase the learning environment, student experiences, faculty guidance and campus opportunities that define the JITS community.</p></div>
+    </section>
+
+    <section className="container-wide py-20 md:py-28"><div className="mb-12"><p className="eyebrow text-[#987C4E]">What guides us</p><h2 className="mt-4 text-4xl tracking-tight md:text-5xl">Purpose in every possibility.</h2></div><div className="grid gap-px bg-[#D6D9D0] md:grid-cols-3">
+      {[[Compass,"Vision","Insert the official JITS vision statement."],[Target,"Mission","Insert the official JITS mission statement and approved objectives."],[Lightbulb,"Our approach","Describe the institution's approved approach to teaching, learning and student development."]].map(([Icon,title,desc],i)=><motion.article key={title} initial="hidden" whileInView="visible" viewport={{once:true}} variants={fadeUp} transition={{delay:i*.1,duration:.55}} className="bg-[#F7F6F0] p-8 md:p-10"><span className="grid h-12 w-12 place-items-center rounded-full bg-[#EAE4D6] text-[#80643A]"><Icon size={21}/></span><h3 className="mt-10 text-2xl">{title}</h3><p className="mt-4 text-sm leading-7 text-muted">{desc}</p></motion.article>)}
+    </div></section>
+
+    <section className="bg-[#E9E8DF] py-20 md:py-28"><div className="container-wide"><motion.div initial="hidden" whileInView="visible" viewport={{once:true}} variants={fadeUp}><p className="eyebrow text-[#987C4E]">Our journey</p><h2 className="mt-4 max-w-3xl text-4xl tracking-tight md:text-5xl">Every chapter moves us forward.</h2><p className="mt-5 max-w-xl text-sm leading-7 text-muted">Add verified history, achievements and key developments to bring the institutional story to life.</p></motion.div><div className="mt-14 max-w-4xl">{milestones.map(([n,title,desc],i)=><motion.div key={n} initial="hidden" whileInView="visible" viewport={{once:true,amount:.4}} variants={fadeUp} transition={{delay:i*.08,duration:.5}} className="grid grid-cols-[64px_1fr] gap-5 border-t border-[#C9CEC5] py-8 md:grid-cols-[100px_1fr] md:py-10"><span className="font-serif text-3xl italic text-[#987C4E]">{n}</span><div><h3 className="text-2xl tracking-tight md:text-3xl">{title}</h3><p className="mt-3 max-w-2xl text-sm leading-7 text-muted">{desc}</p></div></motion.div>)}</div></div></section>
+    <section className="container-wide flex flex-col justify-between gap-8 py-16 md:flex-row md:items-center md:py-20"><div><p className="eyebrow text-[#987C4E]">Take the next step</p><h2 className="mt-3 text-3xl tracking-tight md:text-4xl">Your journey can begin here.</h2></div><a href="/admissions" className="inline-flex items-center gap-3 bg-[#C7A66A] px-6 py-4 text-xs font-bold uppercase tracking-widest text-[#14231F]">Explore admissions <ArrowUpRight size={16}/></a></section>
   </main>;
 }
