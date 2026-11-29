@@ -14,20 +14,20 @@ const fadeUp = { hidden:{opacity:0,y:32}, visible:{opacity:1,y:0} };
 export default function AboutPage() {
   return <main className="overflow-hidden bg-[#F7F6F0]">
     <section className="relative isolate flex min-h-[650px] items-end overflow-hidden bg-[#14231F] py-20 text-white md:min-h-[760px] md:py-28">
-      <Image src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=2000&q=90" alt="University campus architecture" fill priority unoptimized className="object-cover opacity-35"/>
+      <motion.div initial={{scale:1.16,filter:"brightness(.65)"}} animate={{scale:1,filter:"brightness(1)"}} transition={{duration:2.2,ease:[0.16,1,0.3,1]}} className="absolute inset-0"><Image src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=2000&q=90" alt="University campus architecture" fill priority unoptimized className="object-cover opacity-50"/></motion.div>
       <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/95 via-[#10231D]/65 to-[#10231D]/15"/>
       <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-transparent"/>
       <div className="container-wide relative z-10">
-        <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:.85,ease:"easeOut"}}>
+        <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:1.05,delay:.25,ease:[0.16,1,0.3,1]}}>\n          <motion.p initial={{opacity:0,letterSpacing:"0.45em"}} animate={{opacity:1,letterSpacing:"0.22em"}} transition={{duration:1.1,delay:.45}} className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</motion.p>
           <p className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</p>
-          <h1 className="max-w-5xl text-5xl leading-[.96] tracking-[-.065em] md:text-7xl lg:text-[6.7rem]">A place to learn.<br/><span className="font-serif italic font-normal text-[#D8BD8A]">A future to shape.</span></h1>
+
           <div className="mt-12 flex flex-col justify-between gap-8 border-t border-white/25 pt-7 md:flex-row md:items-end">
             <p className="max-w-xl text-sm leading-7 text-white/70 md:text-base">Discover the purpose, people and possibilities behind Jayamukhi Institute of Technological Sciences. This institutional profile is ready for verified college-approved content.</p>
             <a href="#our-purpose" className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[.16em] text-[#D8BD8A]">Discover our purpose <ArrowDownRight size={17}/></a>
           </div>
         </motion.div>
       </div>
-      <div className="absolute right-[8%] top-[20%] hidden h-56 w-56 rounded-full border border-white/20 md:block"/><div className="absolute right-[12%] top-[24%] hidden h-40 w-40 rounded-full border border-[#D8BD8A]/35 md:block"/>
+      <motion.div animate={{rotate:360}} transition={{duration:42,repeat:Infinity,ease:"linear"}} className="absolute right-[7%] top-[16%] hidden h-64 w-64 rounded-full border border-white/20 md:block"/><motion.div animate={{rotate:-360}} transition={{duration:34,repeat:Infinity,ease:"linear"}} className="absolute right-[11%] top-[20%] hidden h-48 w-48 rounded-full border border-[#D8BD8A]/45 md:block"/><motion.div animate={{y:[0,-16,0],opacity:[.45,.9,.45]}} transition={{duration:5,repeat:Infinity}} className="absolute right-[19%] top-[31%] hidden h-3 w-3 rounded-full bg-[#D8BD8A] md:block"/>
     </section>
 
     <section id="our-purpose" className="container-wide grid gap-12 py-20 md:grid-cols-[.8fr_1.2fr] md:py-28">
