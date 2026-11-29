@@ -9,22 +9,29 @@ const resources = {
   colleges: { label: "Colleges", fields: ["name", "code", "category", "description", "courses"] },
   faculty: { label: "Faculty", fields: ["name", "designation", "department", "qualification", "experience", "email", "photo", "teachingVideo", "status", "approved"] },
   placements: { label: "Placements", fields: ["studentName", "department", "batch", "company", "companyLogo", "packageLpa", "photo", "published", "verified"] },
-  facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "description", "images", "videoUrl", "active"] },\n  students: { label: "Students", fields: ["name", "email", "mobile", "password", "rollNumber", "department", "semester", "hallTicketUrl", "attendance", "results"] },\n  notices: { label: "Notices", fields: ["title", "slug", "category", "summary", "content", "attachmentUrl", "isUrgent", "active"] },\n  notices: { label: "Notices", fields: ["title", "slug", "category", "summary", "content", "attachmentUrl", "isUrgent", "active"] }
+  facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "description", "images", "videoUrl", "active"] },
+  students: { label: "Students", fields: ["name", "email", "mobile", "password", "rollNumber", "department", "semester", "hallTicketUrl", "attendance", "results"] },
+  notices: { label: "Notices", fields: ["title", "slug", "category", "summary", "content", "attachmentUrl", "isUrgent", "active"] }
 };
 
 const emptyDraft = {
   colleges: { name: "", code: "", category: "engineering", description: "", courses: "" },
   faculty: { name: "", designation: "", department: "", qualification: "", experience: "", email: "", photo: "", teachingVideo: "", status: "active", approved: false },
   placements: { studentName: "", department: "", batch: "", company: "", companyLogo: "", packageLpa: "", photo: "", published: false, verified: false },
-  facilities: { collegeCode: "JITS", name: "", category: "", description: "", images: "", videoUrl: "", active: true },\n  students: { name: "", email: "", mobile: "", password: "", rollNumber: "", department: "", semester: "", hallTicketUrl: "", attendance: "[]", results: "[]" },\n  notices: { title: "", slug: "", category: "general", summary: "", content: "", attachmentUrl: "", isUrgent: false, active: true },\n  notices: { title: "", slug: "", category: "general", summary: "", content: "", attachmentUrl: "", isUrgent: false, active: true }
+  facilities: { collegeCode: "JITS", name: "", category: "", description: "", images: "", videoUrl: "", active: true },
+  students: { name: "", email: "", mobile: "", password: "", rollNumber: "", department: "", semester: "", hallTicketUrl: "", attendance: "[]", results: "[]" },
+  notices: { title: "", slug: "", category: "general", summary: "", content: "", attachmentUrl: "", isUrgent: false, active: true }
 };
 
 function preparePayload(resource, draft) {
   const payload = { ...draft };
   if (resource === "colleges") payload.courses = draft.courses.split(",").map(x => x.trim()).filter(Boolean);
   if (resource === "facilities") payload.images = draft.images.split(",").map(x => x.trim()).filter(Boolean);
-  if (resource === "placements") payload.packageLpa = Number(draft.packageLpa);\n  if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
-  if (resource === "faculty") payload.specialization = [];\n  if (resource === "students") { payload.attendance = typeof draft.attendance === "string" ? JSON.parse(draft.attendance || "[]") : draft.attendance; payload.results = typeof draft.results === "string" ? JSON.parse(draft.results || "[]") : draft.results; }\n  if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
+  if (resource === "placements") payload.packageLpa = Number(draft.packageLpa);
+  if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
+  if (resource === "faculty") payload.specialization = [];
+  if (resource === "students") { payload.attendance = typeof draft.attendance === "string" ? JSON.parse(draft.attendance || "[]") : draft.attendance; payload.results = typeof draft.results === "string" ? JSON.parse(draft.results || "[]") : draft.results; }
+  if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
   return payload;
 }
 
@@ -36,7 +43,8 @@ export default function CollegeContentAdminPage() {
   const [draft, setDraft] = useState(emptyDraft.colleges);
   const [editingId, setEditingId] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [uploading, setUploading] = useState(false);\n  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
@@ -86,7 +94,9 @@ export default function CollegeContentAdminPage() {
     setEditingId(item._id);
     const next = { ...emptyDraft[resource] };
     for (const key of Object.keys(next)) {
-      if (key === "courses" || key === "images") next[key] = (item[key] || []).join(", ");\n      else if (key === "attendance" || key === "results") next[key] = JSON.stringify(item[key] || [], null, 2);\n      else if (key === "password") next[key] = "";
+      if (key === "courses" || key === "images") next[key] = (item[key] || []).join(", ");
+      else if (key === "attendance" || key === "results") next[key] = JSON.stringify(item[key] || [], null, 2);
+      else if (key === "password") next[key] = "";
       else if (item[key] !== undefined) next[key] = item[key];
     }
     setDraft(next);
@@ -130,7 +140,9 @@ export default function CollegeContentAdminPage() {
                   <input required={["name","code","department","studentName","batch","company","packageLpa","category","email","mobile","password","rollNumber"].includes(key)} type={key === "packageLpa" ? "number" : key === "password" ? "password" : "text"} step={key === "packageLpa" ? "0.01" : undefined} value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/>}
               </label>;
             })}
-            {resource === "notices" && <label className="mt-5 block border border-dashed border-[#C9CEC5] p-4 text-xs font-semibold">Upload A4 notice (PDF / JPG / PNG)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="mt-3 block w-full text-xs" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; const data=new FormData(); data.append("file",file); setUploading(true); setError(""); try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body:data}); const result=await response.json(); if(!response.ok) throw new Error(result.message||"Upload failed"); setDraft(prev=>({...prev,attachmentUrl:result.url})); } catch(err){setError(err.message);} finally{setUploading(false);} }}/><span className="mt-2 block font-normal text-[#68746D]">{uploading ? "Uploading file…" : draft.attachmentUrl ? "Uploaded: "+draft.attachmentUrl : "Maximum 12 MB. Upload first, then create the notice."}</span></label>}\n            {resource === "notices" && <label className="mt-5 block border border-dashed border-[#C9CEC5] p-4 text-xs font-semibold">Upload notice PDF / A4 image<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="mt-3 block w-full text-xs" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; const body=new FormData(); body.append("file",file); setUploading(true); setError(""); try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body}); const data=await response.json(); if(!response.ok)throw new Error(data.message||"Upload failed"); setDraft(prev=>({...prev,attachmentUrl:data.url})); } catch(err){setError(err.message);} finally{setUploading(false);} }}/><span className="mt-2 block font-normal text-[#68746D]">{uploading?"Uploading…":draft.attachmentUrl?"Uploaded: "+draft.attachmentUrl:"Select a PDF or image up to 12 MB."}</span></label>}\n            <div className="mt-6 flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 bg-[#17372D] px-5 py-3 text-xs font-bold text-white disabled:opacity-50"><Save size={15}/>{editingId ? "Save changes" : "Create record"}</button>{editingId && <button type="button" onClick={() => { setEditingId(""); setDraft(emptyDraft[resource]); }} className="border px-4 py-3 text-xs">Cancel</button>}</div>
+            {resource === "notices" && <label className="mt-5 block border border-dashed border-[#C9CEC5] p-4 text-xs font-semibold">Upload A4 notice (PDF / JPG / PNG)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="mt-3 block w-full text-xs" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; const data=new FormData(); data.append("file",file); setUploading(true); setError(""); try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body:data}); const result=await response.json(); if(!response.ok) throw new Error(result.message||"Upload failed"); setDraft(prev=>({...prev,attachmentUrl:result.url})); } catch(err){setError(err.message);} finally{setUploading(false);} }}/><span className="mt-2 block font-normal text-[#68746D]">{uploading ? "Uploading file…" : draft.attachmentUrl ? "Uploaded: "+draft.attachmentUrl : "Maximum 12 MB. Upload first, then create the notice."}</span></label>}
+            {resource === "notices" && <label className="mt-5 block border border-dashed border-[#C9CEC5] p-4 text-xs font-semibold">Upload notice PDF / A4 image<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="mt-3 block w-full text-xs" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; const body=new FormData(); body.append("file",file); setUploading(true); setError(""); try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body}); const data=await response.json(); if(!response.ok)throw new Error(data.message||"Upload failed"); setDraft(prev=>({...prev,attachmentUrl:data.url})); } catch(err){setError(err.message);} finally{setUploading(false);} }}/><span className="mt-2 block font-normal text-[#68746D]">{uploading?"Uploading…":draft.attachmentUrl?"Uploaded: "+draft.attachmentUrl:"Select a PDF or image up to 12 MB."}</span></label>}
+            <div className="mt-6 flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 bg-[#17372D] px-5 py-3 text-xs font-bold text-white disabled:opacity-50"><Save size={15}/>{editingId ? "Save changes" : "Create record"}</button>{editingId && <button type="button" onClick={() => { setEditingId(""); setDraft(emptyDraft[resource]); }} className="border px-4 py-3 text-xs">Cancel</button>}</div>
             {resource === "placements" && <p className="mt-4 text-xs leading-5 text-amber-800">Only publish placement records after verifying the student, company and package details.</p>}
           </form>
 
