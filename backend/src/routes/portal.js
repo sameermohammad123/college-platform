@@ -1,0 +1,13 @@
+import {Router} from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import PortalUser from "../models/PortalUser.js";
+import {requireAuth,requireRole} from "../middleware/auth.js";
+const router=Router();
+async function portalAuth(req,res,next){try{const header=req.headers.authorization||"";const token=header.startsWith("Bearer ")?header.slice(7):null;if(!token)return res.status(401).json({message:"Portal login required"});const payload=jwt.verify(token,process.env.JWT_SECRET);if(payload.kind!=="portal")return res.status(401).json({message:"Invalid portal token"});const user=await PortalUser.findById(payload.sub).select("-passwordHash");if(!user||!user.active)return res.status(401).json({message:"Portal account unavailable"});req.portalUser=user;next();}catch{return res.status(401).json({message:"Invalid or expired portal session"});}}
+router.get("/me",portalAuth,(req,res)=>res.json({user:req.portalUser}));
+router.get("/students",requireAuth,requireRole("super_admin","editor"),async(req,res,next)=>{try{const items=await PortalUser.find({role:"student"}).select("-passwordHash").sort({name:1});res.json({items});}catch(e){next(e);}});
+router.post("/students",requireAuth,requireRole("super_admin","editor"),async(req,res,next)=>{try{const {name,email,mobile,password,rollNumber,department,semester}=req.body;if(!name||!email||!mobile||!password||String(password).length<8)return res.status(400).json({message:"Name, email, mobile and password (minimum 8 characters) are required"});if(await PortalUser.findOne({email:String(email).toLowerCase().trim()}))return res.status(409).json({message:"Email already exists"});const item=await PortalUser.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),role:"student",rollNumber,department,semester});res.status(201).json({item:{_id:item._id,name:item.name,email:item.email,rollNumber:item.rollNumber}});}catch(e){next(e);}});
+router.patch("/students/:id",requireAuth,requireRole("super_admin","editor"),async(req,res,next)=>{try{const allowed=["semester","attendance","results","hallTicketUrl","active"];const patch={};for(const key of allowed)if(req.body[key]!==undefined)patch[key]=req.body[key];const item=await PortalUser.findOneAndUpdate({_id:req.params.id,role:"student"},patch,{new:true,runValidators:true}).select("-passwordHash");if(!item)return res.status(404).json({message:"Student not found"});res.json({item});}catch(e){next(e);}});
+router.delete("/students/:id",requireAuth,requireRole("super_admin"),async(req,res,next)=>{try{await PortalUser.findOneAndDelete({_id:req.params.id,role:"student"});res.json({message:"Student account deleted"});}catch(e){next(e);}});
+export default router;
