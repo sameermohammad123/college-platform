@@ -124,7 +124,7 @@ export default function AboutPage() {
 
       <section
         id="about-jits"
-        className="container-wide grid gap-8 py-20 md:grid-cols-[0.8fr_1.2fr] md:gap-16 md:py-28"
+        className="container-wide grid gap-8 py-16 md:grid-cols-[0.8fr_1.2fr] md:gap-16 md:py-20"
       >
         <motion.div
           initial="hidden"
@@ -162,7 +162,7 @@ export default function AboutPage() {
       </section>
 
       <section className="grid bg-[#17372D] md:grid-cols-[1.12fr_0.88fr]">
-        <div className="relative aspect-[2048/913] min-h-[260px] w-full overflow-hidden bg-[#D8D4CB] md:min-h-0">
+        <div className="relative min-h-[300px] w-full overflow-hidden bg-[#D8D4CB] md:min-h-[520px]">
           <Image
             src={campusLifeImage}
             alt="Jayamukhi Institute campus environment"
