@@ -16,10 +16,10 @@ export default function AboutPage() {
   return <main className="overflow-hidden bg-[#F7F6F0]">
     <section className="relative isolate flex min-h-[650px] items-end overflow-hidden bg-[#14231F] py-20 text-white md:min-h-[760px] md:py-28">
       <motion.div initial={{scale:1.12,filter:"brightness(.72)"}} animate={{scale:1,filter:"brightness(1)"}} transition={{duration:2.2,ease:[0.16,1,0.3,1]}} className="absolute inset-0">
-        <Image src={campusImage} alt="Jayamukhi Institute of Technological Sciences main campus building and entrance" fill priority unoptimized sizes="100vw" className="object-cover object-center opacity-90"/>
+        <Image src={campusImage} alt="Jayamukhi Institute of Technological Sciences main campus building and entrance" fill priority unoptimized sizes="100vw" className="object-cover object-center"/>
       </motion.div>
-      <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/90 via-[#10231D]/55 to-[#10231D]/10"/>
-      <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/80 via-[#10231D]/10 to-[#10231D]/20"/>
+      <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/58 via-[#10231D]/24 to-transparent"/>
+      <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/34 via-transparent to-transparent"/>
       <div className="container-wide relative z-10">
         <motion.div initial="hidden" animate="visible" variants={fadeUp} transition={{duration:1.05,delay:.25,ease:[0.16,1,0.3,1]}}>
           <motion.p initial={{opacity:0,letterSpacing:"0.45em"}} animate={{opacity:1,letterSpacing:"0.22em"}} transition={{duration:1.1,delay:.45}} className="eyebrow mb-8 text-[#D8BD8A]">The JITS story · About the institution</motion.p>
@@ -30,7 +30,7 @@ export default function AboutPage() {
           </div>
         </motion.div>
       </div>
-      <motion.div animate={{rotate:360}} transition={{duration:42,repeat:Infinity,ease:"linear"}} className="absolute right-[7%] top-[16%] hidden h-64 w-64 rounded-full border border-white/20 md:block"/><motion.div animate={{rotate:-360}} transition={{duration:34,repeat:Infinity,ease:"linear"}} className="absolute right-[11%] top-[20%] hidden h-48 w-48 rounded-full border border-[#D8BD8A]/45 md:block"/><motion.div animate={{y:[0,-16,0],opacity:[.45,.9,.45]}} transition={{duration:5,repeat:Infinity}} className="absolute right-[19%] top-[31%] hidden h-3 w-3 rounded-full bg-[#D8BD8A] md:block"/>
+      
     </section>
 
     <section id="our-purpose" className="container-wide grid gap-12 py-20 md:grid-cols-[.8fr_1.2fr] md:py-28">
