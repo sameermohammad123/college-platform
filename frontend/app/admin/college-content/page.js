@@ -94,7 +94,8 @@ export default function CollegeContentAdminPage() {
     setEditingId(item._id);
     const next = { ...emptyDraft[resource] };
     for (const key of Object.keys(next)) {
-      if (key === "courses" || key === "images") next[key] = (item[key] || []).join(", ");
+      if (key === "courses" || key === "images" || key === "specialization") next[key] = (item[key] || []).join(", ");
+      else if (key === "researchPapers") next[key] = (item[key] || []).join(String.fromCharCode(10));
       else if (key === "attendance" || key === "results") next[key] = JSON.stringify(item[key] || [], null, 2);
       else if (key === "password") next[key] = "";
       else if (item[key] !== undefined) next[key] = item[key];
