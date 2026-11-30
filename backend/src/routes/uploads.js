@@ -9,5 +9,5 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../../uplo
 fs.mkdirSync(root,{recursive:true});
 const storage=multer.diskStorage({destination:(req,file,cb)=>cb(null,root),filename:(req,file,cb)=>{const safe=file.originalname.toLowerCase().replace(/[^a-z0-9.-]+/g,"-").slice(-90);cb(null,Date.now()+"-"+safe);}});
 const upload=multer({storage,limits:{fileSize:12*1024*1024},fileFilter:(req,file,cb)=>{const ok=/\.(pdf|png|jpe?g|webp)$/i.test(file.originalname);cb(ok?null:new Error("Only PDF, PNG, JPG and WEBP files are allowed"),ok);}});
-router.post("/",requireAuth,requireRole("super_admin","editor"),upload.single("file"),(req,res)=>{if(!req.file)return res.status(400).json({message:"Choose a file"});res.status(201).json({url:"/uploads/"+req.file.filename,originalName:req.file.originalname,mimeType:req.file.mimetype,size:req.file.size});});
+router.post("/",requireAuth,requireRole("super_admin","editor"),upload.single("file"),(req,res)=>{if(!req.file)return res.status(400).json({message:"Choose a file"});res.status(201).json({url:`${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`,originalName:req.file.originalname,mimeType:req.file.mimetype,size:req.file.size});});
 export default router;
