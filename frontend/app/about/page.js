@@ -161,8 +161,8 @@ export default function AboutPage() {
         </motion.div>
       </section>
 
-      <section className="grid bg-[#17372D] md:min-h-[520px] md:grid-cols-2">
-        <div className="relative flex min-h-[340px] items-center justify-center overflow-hidden bg-[#D8D4CB] p-3 md:min-h-[520px] md:p-6">
+      <section className="grid bg-[#17372D] md:grid-cols-[1.12fr_0.88fr]">
+        <div className="relative aspect-[2048/913] min-h-[260px] w-full overflow-hidden bg-[#D8D4CB] md:min-h-0">
           <Image
             src={campusLifeImage}
             alt="Jayamukhi Institute campus environment"
