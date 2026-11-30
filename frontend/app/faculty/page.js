@@ -7,8 +7,8 @@ import { Play, Search, UserRound, GraduationCap, BookOpen, ArrowUpRight } from "
 
 function resolvePhoto(photo) {
   if (!photo || typeof photo !== "string") return "";
-  if (/^https?:\\/\\//i.test(photo)) return photo;
-  if (photo.startsWith("/uploads/")) return getApiUrl().replace(/\\/api\\/?$/, "") + photo;
+  if (/^https?:\/\//i.test(photo)) return photo;
+  if (photo.startsWith("/uploads/")) return getApiUrl().replace(/\/api\/?$/, "") + photo;
   return "";
 }
 
@@ -85,7 +85,7 @@ export default function FacultyPage() {
         }
       </section>
 
-      {video && <div className="fixed inset-0 z-[2000] grid place-items-center bg-black/85 p-5 backdrop-blur-sm" onClick={() => setVideo("")}><div className="w-full max-w-5xl border border-white/15 bg-[#10251E] p-3 shadow-2xl" onClick={e => e.stopPropagation()}><div className="mb-3 flex items-center justify-between px-2 text-sm font-semibold text-white"><span>Faculty teaching demonstration</span><button onClick={() => setVideo("")} className="px-3 py-1 text-white/75 hover:text-white">Close ✕</button></div>{/\\.(mp4|webm|ogg)(\\?.*)?$/i.test(video) ? <video controls autoPlay className="max-h-[75vh] w-full bg-black" src={video}/> : <iframe title="Faculty teaching demonstration" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="aspect-video w-full bg-black" src={videoUrl(video)}/>}</div></div>}
+      {video && <div className="fixed inset-0 z-[2000] grid place-items-center bg-black/85 p-5 backdrop-blur-sm" onClick={() => setVideo("")}><div className="w-full max-w-5xl border border-white/15 bg-[#10251E] p-3 shadow-2xl" onClick={e => e.stopPropagation()}><div className="mb-3 flex items-center justify-between px-2 text-sm font-semibold text-white"><span>Faculty teaching demonstration</span><button onClick={() => setVideo("")} className="px-3 py-1 text-white/75 hover:text-white">Close ✕</button></div>{/\.(mp4|webm|ogg)(\?.*)?$/i.test(video) ? <video controls autoPlay className="max-h-[75vh] w-full bg-black" src={video}/> : <iframe title="Faculty teaching demonstration" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="aspect-video w-full bg-black" src={videoUrl(video)}/>}</div></div>}
     </main>
   );
 }
