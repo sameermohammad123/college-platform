@@ -169,7 +169,7 @@ export default function AboutPage() {
             fill
             unoptimized
             sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-contain object-center"
+            className="object-cover object-center"
           />
         </div>
         <div className="flex flex-col justify-center px-7 py-16 text-white sm:px-12 md:px-14 lg:px-20">
