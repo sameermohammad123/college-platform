@@ -69,65 +69,62 @@ export default function FacultyPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.5, delay: (index % 3) * 0.07 }}
-                  whileHover={{ y: -10, rotateX: 2, rotateY: -2, scale: 1.015 }}
+                  whileHover={{ y: -9, rotateX: 2, rotateY: -1, scale: 1.012 }}
                   style={{ transformPerspective: 1200, transformStyle: "preserve-3d" }}
-                  className="group relative overflow-hidden rounded-[22px] border border-[#E2E4DC] bg-white shadow-[0_12px_30px_rgba(20,35,31,0.08)] transition-all duration-500 hover:border-[#C7A66A]/70 hover:shadow-[0_30px_65px_rgba(20,35,31,0.18)]"
+                  className="group relative mx-auto w-full max-w-[360px] overflow-hidden rounded-[28px] border border-[#E4E5DD] bg-white px-7 pb-6 pt-8 text-center shadow-[0_16px_38px_rgba(20,35,31,0.08)] transition-all duration-500 hover:border-[#C7A66A]/70 hover:shadow-[0_28px_60px_rgba(20,35,31,0.16)]"
                 >
-                  <div className="relative h-[250px] overflow-hidden bg-gradient-to-br from-[#E7E9E2] to-[#D6DCD3]">
-                    {photo ? (
-                      <img src={photo} alt={f.name} loading="lazy" className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105" />
-                    ) : (
-                      <div className="grid h-full place-items-center">
-                        <div className="grid h-24 w-24 place-items-center rounded-full border border-[#B9C2B7] bg-white/60 text-[#7C8B7F]">
-                          <UserRound size={46} strokeWidth={1.2} />
+                  <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#B28D4F] via-[#E3D1A8] to-[#B28D4F]" />
+                  <span className="mx-auto inline-flex max-w-full items-center rounded-full border border-[#E7E4DA] bg-[#F8F7F2] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#66746A]">
+                    <span className="truncate">{f.department || "Academic faculty"}</span>
+                  </span>
+
+                  <div className="relative mx-auto mt-6 h-[132px] w-[132px] rounded-full bg-gradient-to-br from-[#E7E9E2] to-[#D6DCD3] p-[5px] shadow-[0_10px_26px_rgba(20,35,31,0.14)] ring-1 ring-[#D8BD8A]/70">
+                    <div className="h-full w-full overflow-hidden rounded-full border-[3px] border-white bg-[#E7E9E2]">
+                      {photo ? (
+                        <img src={photo} alt={f.name} loading="lazy" className="h-full w-full rounded-full object-cover object-center transition-transform duration-700 group-hover:scale-110" />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center text-[#7C8B7F]">
+                          <UserRound size={54} strokeWidth={1.15} />
                         </div>
-                        <span className="absolute bottom-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#738076]">Profile photograph pending</span>
-                      </div>
+                      )}
+                    </div>
+                    <span className="absolute bottom-1 right-1 h-4 w-4 rounded-full border-[3px] border-white bg-[#8AAB79]" />
+                  </div>
+
+                  <p className="mt-5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#987C4E]">
+                    {f.designation || "Faculty member"}
+                  </p>
+                  <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.035em] text-[#14231F]">
+                    {f.name}
+                  </h2>
+                  <p className="mt-2 text-xs font-medium text-[#657168]">
+                    {[f.qualification, f.experience ? f.experience + " years experience" : ""].filter(Boolean).join(" · ") || "Jayamukhi Institute"}
+                  </p>
+
+                  {f.specialization?.length > 0 && (
+                    <div className="mt-5 flex min-h-7 flex-wrap justify-center gap-1.5">
+                      {f.specialization.slice(0, 3).map(tag => (
+                        <span key={tag} className="rounded-full border border-[#E4E5DD] bg-[#F7F6F0] px-3 py-1.5 text-[10px] font-medium text-[#43534A]">{tag}</span>
+                      ))}
+                      {f.specialization.length > 3 && <span className="rounded-full bg-[#F0EBDD] px-3 py-1.5 text-[10px] text-[#80643A]">+{f.specialization.length - 3}</span>}
+                    </div>
+                  )}
+
+                  <div className="mt-5 flex items-center justify-center gap-3 border-t border-[#ECEDE7] pt-4">
+                    {f.researchPapers?.length > 0 && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F6F0] px-3 py-2 text-[10px] font-semibold text-[#59665E]">
+                        <BookOpen size={13} className="text-[#B28D4F]" />
+                        {f.researchPapers.length} {f.researchPapers.length === 1 ? "Publication" : "Publications"}
+                      </span>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#10251E]/65 via-transparent to-transparent" />
-                    <span className="absolute left-4 top-4 max-w-[75%] truncate rounded-full border border-white/35 bg-[#10251E]/70 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur-md">{f.department}</span>
                     {f.teachingVideo && (
-                      <button onClick={() => setVideo(f.teachingVideo)} className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#17372D] shadow-lg transition hover:bg-[#D8BD8A]">
+                      <button onClick={() => setVideo(f.teachingVideo)} className="inline-flex items-center gap-2 rounded-full bg-[#17372D] px-4 py-2.5 text-[11px] font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#245442]">
                         <Play size={13} /> Watch demo
                       </button>
                     )}
-                  </div>
-
-                  <div className="p-6">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#987C4E]">{f.designation || "Faculty member"}</p>
-                    <h2 className="mt-2 truncate text-[21px] font-semibold tracking-[-0.035em] text-[#14231F]">{f.name}</h2>
-                    <p className="mt-1.5 text-xs font-medium text-[#657168]">
-                      {[f.qualification, f.experience ? f.experience + " years experience" : ""].filter(Boolean).join(" · ")}
-                    </p>
-
-                    {f.specialization?.length > 0 && (
-                      <div className="mt-4 flex min-h-7 flex-wrap gap-1.5">
-                        {f.specialization.slice(0, 3).map(tag => (
-                          <span key={tag} className="rounded-full border border-[#E4E5DD] bg-[#F7F6F0] px-2.5 py-1 text-[10px] font-medium text-[#43534A]">{tag}</span>
-                        ))}
-                        {f.specialization.length > 3 && <span className="rounded-full bg-[#F0EBDD] px-2.5 py-1 text-[10px] text-[#80643A]">+{f.specialization.length - 3}</span>}
-                      </div>
+                    {!f.researchPapers?.length && !f.teachingVideo && (
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#987C4E]">Jayamukhi Institute</span>
                     )}
-
-                    {f.researchPapers?.length > 0 && (
-                      <div className="mt-4 flex items-center gap-2 border-t border-[#ECEDE7] pt-3 text-[11px] text-[#59665E]">
-                        <BookOpen size={14} className="shrink-0 text-[#B28D4F]" />
-                        {(() => {
-                          const paper = f.researchPapers[0];
-                          const title = paper.includes("|") ? paper.split("|")[0].trim() : paper;
-                          const url = paper.includes("|") ? paper.split("|").slice(1).join("|").trim() : "";
-                          return url && /^https?:\/\//i.test(url)
-                            ? <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate underline decoration-[#C7A66A] underline-offset-4 hover:text-[#987C4E]">{title}</a>
-                            : <span className="min-w-0 flex-1 truncate">{title}</span>;
-                        })()}
-                        {f.researchPapers.length > 1 && <span className="shrink-0 text-[10px] text-[#987C4E]">+{f.researchPapers.length - 1} papers</span>}
-                      </div>
-                    )}
-
-                    <div className="mt-5 flex items-center justify-between border-t border-[#ECEDE7] pt-4 text-[9px] font-bold uppercase tracking-[0.16em] text-[#987C4E]">
-                      <span>Jayamukhi Institute</span>
-                      <ArrowUpRight size={15} />
-                    </div>
                   </div>
                 </motion.article>
               );
