@@ -8,6 +8,8 @@ const facultySchema = new mongoose.Schema({
   qualification: { type: String, default: "" },
   experience: { type: String, default: "" },
   specialization: [{ type: String, trim: true }],
+  professionalIntro: { type: String, default: "" },
+  researchPapers: [{ type: String, trim: true }],
   email: { type: String, lowercase: true, trim: true, default: "" },
   photo: { type: String, default: "" },
   teachingVideo: { type: String, default: "" },
