@@ -7,7 +7,7 @@ import { RefreshCw, Plus, Trash2, Save } from "lucide-react";
 
 const resources = {
   colleges: { label: "Colleges", fields: ["name", "code", "category", "description", "courses"] },
-  faculty: { label: "Faculty", fields: ["name", "designation", "department", "qualification", "experience", "email", "photo", "teachingVideo", "status", "approved"] },
+  faculty: { label: "Faculty", fields: ["name", "designation", "department", "qualification", "experience", "email", "specialization", "professionalIntro", "researchPapers", "teachingVideo", "status", "approved"] },
   placements: { label: "Placements", fields: ["studentName", "department", "batch", "company", "companyLogo", "packageLpa", "photo", "published", "verified"] },
   facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "description", "images", "videoUrl", "active"] },
   students: { label: "Students", fields: ["name", "email", "mobile", "password", "rollNumber", "department", "semester", "hallTicketUrl", "attendance", "results"] },
@@ -16,7 +16,7 @@ const resources = {
 
 const emptyDraft = {
   colleges: { name: "", code: "", category: "engineering", description: "", courses: "" },
-  faculty: { name: "", designation: "", department: "", qualification: "", experience: "", email: "", photo: "", teachingVideo: "", status: "active", approved: false },
+  faculty: { name: "", designation: "", department: "", qualification: "", experience: "", email: "", photo: "", specialization: "", professionalIntro: "", researchPapers: "", teachingVideo: "", status: "active", approved: false },
   placements: { studentName: "", department: "", batch: "", company: "", companyLogo: "", packageLpa: "", photo: "", published: false, verified: false },
   facilities: { collegeCode: "JITS", name: "", category: "", description: "", images: "", videoUrl: "", active: true },
   students: { name: "", email: "", mobile: "", password: "", rollNumber: "", department: "", semester: "", hallTicketUrl: "", attendance: "[]", results: "[]" },
@@ -29,7 +29,7 @@ function preparePayload(resource, draft) {
   if (resource === "facilities") payload.images = draft.images.split(",").map(x => x.trim()).filter(Boolean);
   if (resource === "placements") payload.packageLpa = Number(draft.packageLpa);
   if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
-  if (resource === "faculty") payload.specialization = [];
+  if (resource === "faculty") { payload.specialization = draft.specialization.split(",").map(x => x.trim()).filter(Boolean); payload.researchPapers = draft.researchPapers.split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean); }
   if (resource === "students") { payload.attendance = typeof draft.attendance === "string" ? JSON.parse(draft.attendance || "[]") : draft.attendance; payload.results = typeof draft.results === "string" ? JSON.parse(draft.results || "[]") : draft.results; }
   if (resource === "notices" && !payload.slug) payload.slug = draft.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
   return payload;
@@ -133,13 +133,25 @@ export default function CollegeContentAdminPage() {
             {fields.map((key) => {
               const value = draft[key] ?? "";
               const booleanField = typeof value === "boolean";
-              const longField = ["description", "courses", "images", "attendance", "results", "content"].includes(key);
+              const longField = ["description", "courses", "images", "attendance", "results", "content", "professionalIntro", "researchPapers", "specialization"].includes(key);
               return <label key={key} className="mt-4 block text-xs font-semibold capitalize">{key.replace(/([A-Z])/g, " $1")}
                 {booleanField ? <input type="checkbox" checked={value} onChange={e => setDraft({ ...draft, [key]: e.target.checked })} className="ml-3"/> :
-                  longField ? <textarea value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} rows={key === "description" ? 3 : 2} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/> :
+                  longField ? <textarea value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} placeholder={key === "specialization" ? "AI & ML, Full Stack Development, Data Science" : key === "researchPapers" ? "One paper title per line" : ""} rows={key === "description" || key === "professionalIntro" ? 4 : 3} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/> :
                   <input required={key === "password" ? !editingId : ["name","code","department","studentName","batch","company","packageLpa","category","email","mobile","rollNumber","title"].includes(key)} type={key === "packageLpa" ? "number" : key === "password" ? "password" : "text"} step={key === "packageLpa" ? "0.01" : undefined} value={value} onChange={e => setDraft({ ...draft, [key]: e.target.value })} className="mt-2 w-full border border-[#D9DDD5] p-3 text-sm outline-none focus:border-[#8A7047]"/>}
               </label>;
             })}
+            {resource === "faculty" && <div className="mt-5 border border-dashed border-[#C9CEC5] p-4">
+              <label className="block text-xs font-semibold">Faculty profile photograph
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-3 block w-full text-xs" onChange={async e => {
+                  const file=e.target.files?.[0]; if(!file)return;
+                  if(file.size>12*1024*1024){setError("Photo must be smaller than 12 MB.");return;}
+                  const body=new FormData(); body.append("file",file); setUploading(true); setError("");
+                  try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body}); const data=await response.json(); if(!response.ok)throw new Error(data.message||"Photo upload failed"); setDraft(prev=>({...prev,photo:data.url})); }
+                  catch(err){setError(err.message);} finally{setUploading(false);e.target.value="";}
+                }}/>
+              </label>
+              {draft.photo?.startsWith("http") ? <div className="mt-4 flex items-center gap-4"><img src={draft.photo} alt="Faculty profile preview" className="h-24 w-24 rounded-xl object-cover"/><span className="text-xs text-[#68746D]">Photo uploaded and ready to publish</span></div> : <p className="mt-3 text-xs text-[#68746D]">{uploading?"Uploading photograph…":"Choose a JPG, PNG or WEBP photo. The selected image will be uploaded and previewed here."}</p>}
+            </div>}
             {resource === "notices" && <label className="mt-5 block border border-dashed border-[#C9CEC5] p-4 text-xs font-semibold">Upload notice PDF / A4 image<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" className="mt-3 block w-full text-xs" onChange={async e => { const file=e.target.files?.[0]; if(!file)return; const body=new FormData(); body.append("file",file); setUploading(true); setError(""); try { const response=await fetch(getApiUrl()+"/admin/uploads",{method:"POST",headers:{Authorization:"Bearer "+token},body}); const data=await response.json(); if(!response.ok)throw new Error(data.message||"Upload failed"); setDraft(prev=>({...prev,attachmentUrl:data.url})); } catch(err){setError(err.message);} finally{setUploading(false);} }}/><span className="mt-2 block font-normal text-[#68746D]">{uploading?"Uploading…":draft.attachmentUrl?"Uploaded: "+draft.attachmentUrl:"Select a PDF or image up to 12 MB."}</span></label>}
             <div className="mt-6 flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 bg-[#17372D] px-5 py-3 text-xs font-bold text-white disabled:opacity-50"><Save size={15}/>{editingId ? "Save changes" : "Create record"}</button>{editingId && <button type="button" onClick={() => { setEditingId(""); setDraft(emptyDraft[resource]); }} className="border px-4 py-3 text-xs">Cancel</button>}</div>
             {resource === "placements" && <p className="mt-4 text-xs leading-5 text-amber-800">Only publish placement records after verifying the student, company and package details.</p>}
