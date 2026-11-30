@@ -9,8 +9,8 @@ const fadeUp = {
   visible: { opacity: 1, y: 0 },
 };
 
-const campusImage = "https://www.mymathews.com/media/institute_banner/Jayamukhi_Institute_of_Technological_Science_Banner.JPG";
-const campusLifeImage = "https://d13loartjoc1yn.cloudfront.net/upload/institute/images/large/240528030927_banner5.webp";
+const campusImage = "/images/jits-campus-hero-1080p.png";
+const campusLifeImage = "/images/jits-nameboard-entrance.png";
 
 const principles = [
   {
