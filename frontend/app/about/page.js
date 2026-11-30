@@ -9,7 +9,7 @@ const fadeUp = {
   visible: { opacity: 1, y: 0 },
 };
 
-const campusImage = "https://www.targetadmission.com/storage/img/colleges/IMG-1-7351531.webp";
+const campusImage = "https://www.mymathews.com/media/institute_banner/Jayamukhi_Institute_of_Technological_Science_Banner.JPG";
 const campusLifeImage = "https://d13loartjoc1yn.cloudfront.net/upload/institute/images/large/240528030927_banner5.webp";
 
 const principles = [
@@ -162,14 +162,14 @@ export default function AboutPage() {
       </section>
 
       <section className="grid bg-[#17372D] md:min-h-[520px] md:grid-cols-2">
-        <div className="relative min-h-[340px] md:min-h-[520px]">
+        <div className="relative flex min-h-[340px] items-center justify-center overflow-hidden bg-[#D8D4CB] p-3 md:min-h-[520px] md:p-6">
           <Image
             src={campusLifeImage}
             alt="Jayamukhi Institute campus environment"
             fill
             unoptimized
             sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover object-center"
+            className="object-contain object-center"
           />
         </div>
         <div className="flex flex-col justify-center px-7 py-16 text-white sm:px-12 md:px-14 lg:px-20">
