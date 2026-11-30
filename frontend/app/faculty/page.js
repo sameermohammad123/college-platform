@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { apiRequest, getApiUrl } from "../../lib/api";
-import { Play, Search, UserRound, GraduationCap, BookOpen, ArrowUpRight } from "lucide-react";
+import { Play, Search, UserRound, BookOpen, Mail } from "lucide-react";
 
 function resolvePhoto(photo) {
   if (!photo || typeof photo !== "string") return "";
@@ -100,6 +100,16 @@ export default function FacultyPage() {
                   <p className="mt-2 text-xs font-medium text-[#657168]">
                     {[f.qualification, f.experience ? f.experience + " years experience" : ""].filter(Boolean).join(" · ") || "Jayamukhi Institute"}
                   </p>
+
+                  {f.email && (
+                    <a
+                      href={`mailto:${f.email}`}
+                      className="mx-auto mt-3 inline-flex max-w-full items-center justify-center gap-2 text-xs font-medium text-[#53665A] transition hover:text-[#A27D3E]"
+                    >
+                      <Mail size={14} className="shrink-0 text-[#B28D4F]" />
+                      <span className="truncate">{f.email}</span>
+                    </a>
+                  )}
 
                   {f.specialization?.length > 0 && (
                     <div className="mt-5 flex min-h-7 flex-wrap justify-center gap-1.5">
