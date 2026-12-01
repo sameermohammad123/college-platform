@@ -39,6 +39,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const sessionId = `jits_test_${Date.now()}_abcdef123456`;
   let admin;
   let superAdmin;
+  let secondAdmissionsStaff;
   let facultyUser;
   let studentUser;
   let pendingFacultyUser;
@@ -81,6 +82,21 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const inboxData = await inbox.json();
     const conversation = inboxData.items.find(item => item.sessionId === sessionId);
     assert.ok(conversation, "visitor conversation should appear in admissions staff inbox");
+
+    secondAdmissionsStaff = await Admin.create({ name: "CI Assigned Staff", email: `jits-assigned-1796142136028@example.test`, passwordHash: await bcrypt.hash("test-password-123", 4), role: "admissions_staff", active: true });
+    const assigned = await fetch(`${base}/admin/assistant-conversations/${conversation._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ assignedTo: secondAdmissionsStaff._id.toString(), status: "in_progress" }) });
+    assert.equal(assigned.status, 200, "super admin can assign an admissions conversation");
+    const assignedItem = (await assigned.json()).item;
+    assert.equal(assignedItem.assignedTo._id, secondAdmissionsStaff._id.toString());
+    assert.equal(assignedItem.status, "in_progress");
+
+    const staffToken = jwt.sign({ sub: secondAdmissionsStaff._id.toString(), role: secondAdmissionsStaff.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    const staffReassignment = await fetch(`${base}/admin/assistant-conversations/${conversation._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${staffToken}` }, body: JSON.stringify({ assignedTo: admin._id.toString(), status: "resolved" }) });
+    assert.equal(staffReassignment.status, 403, "admissions staff cannot reassign conversations");
+    const staffResolve = await fetch(`${base}/admin/assistant-conversations/${conversation._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${staffToken}` }, body: JSON.stringify({ status: "resolved" }) });
+    assert.equal(staffResolve.status, 200, "assigned admissions staff can resolve their conversation");
+    assert.equal((await staffResolve.json()).item.status, "resolved");
+
 
     const reply = await fetch(`${base}/admin/assistant-conversations/${conversation._id}/messages`, {
       method: "POST",
@@ -200,6 +216,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     if (studentUser) await PortalUser.deleteOne({ _id: studentUser._id });
     if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
     if (admin) await Admin.deleteOne({ _id: admin._id });
+    if (secondAdmissionsStaff) await Admin.deleteOne({ _id: secondAdmissionsStaff._id });
     if (superAdmin) await Admin.deleteOne({ _id: superAdmin._id });
     await new Promise(resolve => server.close(resolve));
     await mongoose.disconnect();
