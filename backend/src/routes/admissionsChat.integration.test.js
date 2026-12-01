@@ -9,6 +9,8 @@ import ChatConversation from "../models/ChatConversation.js";
 import Department from "../models/Department.js";
 import Enquiry from "../models/Enquiry.js";
 import Facility from "../models/Facility.js";
+import Event from "../models/Event.js";
+import Notice from "../models/Notice.js";
 import PortalUser from "../models/PortalUser.js";
 import FacultyRecord from "../models/FacultyRecord.js";
 import publicRoutes from "../routes/public.js";
@@ -44,6 +46,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const enquiryMarker = `JITSCRM${Date.now()}`;
   const enquiryEmails = [`${enquiryMarker.toLowerCase()}-new@example.test`, `${enquiryMarker.toLowerCase()}-closed@example.test`];
   const facilityName = `CI CSE Laboratory ${Date.now()}`;
+  const eventSlug = `ci-event-${Date.now()}`;
+  const noticeSlug = `ci-notice-${Date.now()}`;
 
   try {
     await ChatConversation.deleteMany({ sessionId });
@@ -92,6 +96,26 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(visitorData.messages.length, 2);
     assert.equal(visitorData.messages[1].role, "staff");
     assert.equal(visitorData.messages[1].content, "Hello, our admissions team can help you.");
+
+    const createdEventResponse = await fetch(`${base}/admin/events`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ title: "CI Integration Event", slug: eventSlug, category: "Academic", summary: "Test event", published: true }) });
+    assert.equal(createdEventResponse.status, 201);
+    const eventId = (await createdEventResponse.json()).item._id;
+    const updatedEventResponse = await fetch(`${base}/admin/events/${eventId}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ summary: "Updated test event", published: false }) });
+    assert.equal(updatedEventResponse.status, 200);
+    assert.equal((await updatedEventResponse.json()).item.summary, "Updated test event");
+    const deletedEventResponse = await fetch(`${base}/admin/events/${eventId}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(deletedEventResponse.status, 200);
+    assert.equal(await Event.exists({ _id: eventId }), null);
+
+    const createdNoticeResponse = await fetch(`${base}/admin/notices`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ title: "CI Integration Notice", slug: noticeSlug, category: "academic", summary: "Test notice", content: "Notice content", active: true }) });
+    assert.equal(createdNoticeResponse.status, 201);
+    const noticeId = (await createdNoticeResponse.json()).item._id;
+    const updatedNoticeResponse = await fetch(`${base}/admin/notices/${noticeId}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ summary: "Updated notice summary", isUrgent: true }) });
+    assert.equal(updatedNoticeResponse.status, 200);
+    assert.equal((await updatedNoticeResponse.json()).item.isUrgent, true);
+    const deletedNoticeResponse = await fetch(`${base}/admin/notices/${noticeId}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(deletedNoticeResponse.status, 200);
+    assert.equal(await Notice.exists({ _id: noticeId }), null);
 
     const createdDepartment = await fetch(`${base}/admin/departments`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Test Department", slug: testSlug, shortName: "CIT", description: "Temporary CRUD integration record" }) });
     assert.equal(createdDepartment.status, 201);
@@ -170,6 +194,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     await Department.deleteMany({ slug: testSlug });
     await Enquiry.deleteMany({ email: { $in: enquiryEmails } });
     await Facility.deleteMany({ name: facilityName });
+    await Event.deleteMany({ slug: eventSlug });
+    await Notice.deleteMany({ slug: noticeSlug });
     if (facultyUser) { await FacultyRecord.deleteMany({ faculty: facultyUser._id }); await PortalUser.deleteOne({ _id: facultyUser._id }); }
     if (studentUser) await PortalUser.deleteOne({ _id: studentUser._id });
     if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
