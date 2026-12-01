@@ -1,13 +1,104 @@
 "use client";
-import {useEffect,useState} from "react";
-import {apiRequest} from "../../lib/api";
-import {BookOpen,FlaskConical,MapPin,Play} from "lucide-react";
-const groups=[{name:"Library",code:"LIBRARY",description:"Reading, reference and digital learning spaces."},{name:"Ground & Sports",code:"SPORTS",description:"Outdoor recreation and sports facilities."},{name:"Laboratories",code:"LAB",description:"Hands-on learning spaces for every department."}];
-export default function CampusLifePage(){
- const [items,setItems]=useState([]),[selected,setSelected]=useState("All");
- useEffect(()=>{apiRequest("/public/facilities").then(r=>setItems(r.items||[])).catch(()=>setItems([]));},[]);
- const visible=items.filter(x=>selected==="All"||x.category.toLowerCase().includes(selected.toLowerCase())||x.name.toLowerCase().includes(selected.toLowerCase()));
- return <main className="min-h-screen bg-[#F7F6F0] text-[#14231F]"><section className="bg-[#10251E] py-24 text-white md:py-32"><div className="container-wide"><p className="eyebrow text-[#D8BD8A]">JITS · Campus experience</p><h1 className="mt-7 max-w-4xl text-5xl md:text-7xl">Explore the spaces <i className="font-serif font-normal text-[#D8BD8A]">that shape you.</i></h1><p className="mt-6 max-w-xl text-sm leading-7 text-white/65">Choose a campus area to discover facilities and department-specific laboratories.</p></div></section>
- <section className="container-wide py-14"><div className="grid gap-4 md:grid-cols-3">{groups.map((g,i)=><button key={g.code} onClick={()=>setSelected(g.name==="Laboratories"?"LAB":g.name==="Library"?"LIBRARY":"SPORTS")} className="border bg-white p-7 text-left transition hover:-translate-y-1 hover:border-[#987C4E]"><span className="text-[#987C4E]">{i===0?<BookOpen/>:i===1?<MapPin/>:<FlaskConical/>}</span><h2 className="mt-8 text-2xl">{g.name}</h2><p className="mt-2 text-sm leading-6 text-[#68746D]">{g.description}</p></button>)}</div><div className="mt-12 flex flex-wrap items-center justify-between gap-4"><div><p className="eyebrow text-[#987C4E]">Discover campus</p><h2 className="mt-2 text-3xl">Facilities & labs</h2></div><button onClick={()=>setSelected("All")} className="border bg-white px-4 py-2 text-xs">Show all areas</button></div>
- {visible.length===0?<div className="mt-8 border border-dashed bg-white p-12 text-center"><h3 className="text-xl">Facility details will appear here</h3><p className="mt-2 text-sm text-[#68746D]">The admin team can publish the library, sports areas and labs for each department or college.</p></div>:<div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">{visible.map(f=><article key={f._id} className="overflow-hidden border bg-white"><div className="h-52 bg-[#E6E9E2]">{f.images?.[0]&&<img src={f.images[0]} alt={f.name} className="h-full w-full object-cover"/>}</div><div className="p-6"><p className="eyebrow text-[#987C4E]">{f.collegeCode} · {f.category}</p><h3 className="mt-3 text-xl">{f.name}</h3><p className="mt-3 text-sm leading-6 text-[#68746D]">{f.description}</p>{f.videoUrl&&<a href={f.videoUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-xs font-bold"><Play size={14}/> View facility demo</a>}</div></article>)}</div>}</section></main>;
+
+import { useEffect, useMemo, useState } from "react";
+import { apiRequest } from "../../lib/api";
+import { BookOpen, FlaskConical, MapPin, Play, SlidersHorizontal } from "lucide-react";
+
+const groups = [
+  { name: "Library", code: "LIBRARY", description: "Reading, reference and digital learning spaces." },
+  { name: "Ground & Sports", code: "SPORTS", description: "Outdoor recreation and sports facilities." },
+  { name: "Laboratories", code: "LAB", description: "Explore practical learning spaces by engineering department." }
+];
+
+export default function CampusLifePage() {
+  const [items, setItems] = useState([]);
+  const [selected, setSelected] = useState("All");
+  const [selectedDepartment, setSelectedDepartment] = useState("All");
+
+  useEffect(() => {
+    apiRequest("/public/facilities").then(result => setItems(result.items || [])).catch(() => setItems([]));
+  }, []);
+
+  const departments = useMemo(() => [
+    "All departments",
+    ...new Set(items.filter(item => /lab/i.test(item.category || "") || /lab/i.test(item.name || "")).map(item => item.department).filter(Boolean).sort())
+  ], [items]);
+
+  const visible = items.filter(item => {
+    const category = String(item.category || "").toLowerCase();
+    const name = String(item.name || "").toLowerCase();
+    const matchesArea = selected === "All" ||
+      (selected === "LAB" && (category.includes("lab") || name.includes("lab"))) ||
+      (selected === "LIBRARY" && (category.includes("library") || name.includes("library"))) ||
+      (selected === "SPORTS" && (category.includes("sport") || category.includes("ground") || name.includes("ground") || name.includes("sport")));
+    const matchesDepartment = selected !== "LAB" || selectedDepartment === "All" || item.department === selectedDepartment;
+    return matchesArea && matchesDepartment;
+  });
+
+  function chooseArea(code) {
+    setSelected(code);
+    setSelectedDepartment("All");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#F7F6F0] text-[#14231F]">
+      <section className="bg-[#10251E] py-24 text-white md:py-32">
+        <div className="container-wide">
+          <p className="eyebrow text-[#D8BD8A]">JITS · Campus experience</p>
+          <h1 className="mt-7 max-w-4xl text-5xl md:text-7xl">Explore the spaces <i className="font-serif font-normal text-[#D8BD8A]">that shape you.</i></h1>
+          <p className="mt-6 max-w-xl text-sm leading-7 text-white/65">Choose a campus area to discover facilities and browse department-specific laboratories.</p>
+        </div>
+      </section>
+
+      <section className="container-wide py-14">
+        <div className="grid gap-4 md:grid-cols-3">
+          {groups.map((group, index) => (
+            <button key={group.code} onClick={() => chooseArea(group.code)} aria-pressed={selected === group.code} className={`border bg-white p-7 text-left transition hover:-translate-y-1 hover:border-[#987C4E] ${selected === group.code ? "border-[#987C4E] ring-1 ring-[#987C4E]" : ""}`}>
+              <span className="text-[#987C4E]">{index === 0 ? <BookOpen/> : index === 1 ? <MapPin/> : <FlaskConical/>}</span>
+              <h2 className="mt-8 text-2xl">{group.name}</h2>
+              <p className="mt-2 text-sm leading-6 text-[#68746D]">{group.description}</p>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-12 flex flex-wrap items-end justify-between gap-4">
+          <div><p className="eyebrow text-[#987C4E]">Discover campus</p><h2 className="mt-2 text-3xl">Facilities & labs</h2></div>
+          <div className="flex flex-wrap items-center gap-3">
+            {selected === "LAB" && departments.length > 1 && (
+              <label className="flex items-center gap-2 border bg-white px-3 py-2 text-xs text-[#526158]">
+                <SlidersHorizontal size={14}/>
+                <span className="sr-only">Filter laboratories by department</span>
+                <select value={selectedDepartment} onChange={event => setSelectedDepartment(event.target.value === "All departments" ? "All" : event.target.value)} className="max-w-[190px] bg-transparent py-1 outline-none">
+                  {departments.map(department => <option key={department} value={department === "All departments" ? "All" : department}>{department}</option>)}
+                </select>
+              </label>
+            )}
+            <button onClick={() => { setSelected("All"); setSelectedDepartment("All"); }} className="border bg-white px-4 py-2 text-xs">Show all areas</button>
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="mt-8 border border-dashed bg-white p-12 text-center">
+            <h3 className="text-xl">Facility details will appear here</h3>
+            <p className="mt-2 text-sm text-[#68746D]">The administration can publish library, sports and department-specific lab records in the college content manager.</p>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {visible.map(facility => (
+              <article key={facility._id} className="overflow-hidden border bg-white">
+                <div className="h-52 bg-[#E6E9E2]">{facility.images?.[0] && <img src={facility.images[0]} alt={facility.name} className="h-full w-full object-cover"/>}</div>
+                <div className="p-6">
+                  <p className="eyebrow text-[#987C4E]">{facility.collegeCode} · {facility.category}</p>
+                  <h3 className="mt-3 text-xl">{facility.name}</h3>
+                  {facility.department && <p className="mt-1 text-xs font-semibold text-[#987C4E]">{facility.department}</p>}
+                  <p className="mt-3 text-sm leading-6 text-[#68746D]">{facility.description}</p>
+                  {facility.videoUrl && <a href={facility.videoUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-xs font-bold"><Play size={14}/> View facility demo</a>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
 }
