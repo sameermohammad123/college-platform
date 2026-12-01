@@ -161,27 +161,27 @@ router.post("/assistant", async (req, res) => {
   ].join("\n").slice(0, 24000);
 
   const fallbackAnswer = () => {
-    if (/^(hi|hello|hey|good morning|good afternoon|good evening)\\b/.test(q)) return "Hello! Welcome to JITS. I’m the JITS website assistant. You can ask me about our website, campus facilities, faculty profiles, published notices, events and placement highlights.";
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q)) return "Hello! Welcome to JITS. I’m the JITS website assistant. You can ask me about our website, campus facilities, faculty profiles, published notices, events and placement highlights.";
     if (/placement|company|package|recruit/.test(q)) {
       const items = records.filter(x => x.type === "Verified placement");
-      return items.length ? "Here are the verified placement highlights currently published on the website:\\n" + items.slice(0, 6).map(x => "• " + x.title + " — " + x.text).join("\\n") : "Please open the Placements page to view the information currently published by JITS. For the latest drive updates, contact the college office.";
+      return items.length ? "Here are the verified placement highlights currently published on the website:\n" + items.slice(0, 6).map(x => "• " + x.title + " — " + x.text).join("\n") : "Please open the Placements page to view the information currently published by JITS. For the latest drive updates, contact the college office.";
     }
     if (/faculty|teacher|professor|lecturer|speciali[sz]ation/.test(q)) {
-      const items = records.filter(x => x.type === "Faculty" && (x.title + " " + x.text).toLowerCase().includes(q.split(/\\s+/).find(w => w.length > 3) || ""));
-      return items.length ? "I found these matching faculty profiles:\\n" + items.slice(0, 5).map(x => "• " + x.title + " — " + x.text).join("\\n") : "You can browse approved faculty profiles on the Faculty page. Ask me about a faculty member or department to narrow it down.";
+      const items = records.filter(x => x.type === "Faculty" && (x.title + " " + x.text).toLowerCase().includes(q.split(/\s+/).find(w => w.length > 3) || ""));
+      return items.length ? "I found these matching faculty profiles:\n" + items.slice(0, 5).map(x => "• " + x.title + " — " + x.text).join("\n") : "You can browse approved faculty profiles on the Faculty page. Ask me about a faculty member or department to narrow it down.";
     }
     if (/campus|library|lab|laborator|facility|facilities|ground|sports/.test(q)) {
       const items = records.filter(x => x.type === "Campus facility");
-      return items.length ? "Campus facilities listed on the JITS website:\\n" + items.slice(0, 8).map(x => "• " + x.title + (x.text ? " — " + x.text : "")).join("\\n") : "Please open Campus Life to explore the facilities currently published on the website.";
+      return items.length ? "Campus facilities listed on the JITS website:\n" + items.slice(0, 8).map(x => "• " + x.title + (x.text ? " — " + x.text : "")).join("\n") : "Please open Campus Life to explore the facilities currently published on the website.";
     }
     if (/notice|event|news|calendar/.test(q)) {
       const items = records.filter(x => ["Notice", "Event"].includes(x.type));
-      return items.length ? "Here is the latest information published on the website:\\n" + items.slice(0, 8).map(x => "• " + x.type + ": " + x.title + (x.text ? " — " + x.text : "")).join("\\n") : "Please open News & Notices to view the latest announcements and events.";
+      return items.length ? "Here is the latest information published on the website:\n" + items.slice(0, 8).map(x => "• " + x.type + ": " + x.title + (x.text ? " — " + x.text : "")).join("\n") : "Please open News & Notices to view the latest announcements and events.";
     }
     if (/contact|phone|call|number|address|location|where/.test(q)) return "The JITS website lists the campus location as Chennaraopet Road, Narsampet. The displayed campus helpline is +91 8718-223456.";
-    const words = q.split(/\\W+/).filter(w => w.length > 2);
+    const words = q.split(/\W+/).filter(w => w.length > 2);
     const matched = records.map(x => ({ ...x, score: words.reduce((n, w) => n + ((x.title + " " + x.text).toLowerCase().includes(w) ? 1 : 0), 0) })).filter(x => x.score > 0).sort((a,b) => b.score-a.score).slice(0,5);
-    if (matched.length) return "I found this information on the JITS website:\\n" + matched.map(x => "• " + x.type + " — " + x.title + (x.text ? ": " + x.text : "")).join("\\n") + "\\n\\nWould you like to know more about one of these?";
+    if (matched.length) return "I found this information on the JITS website:\n" + matched.map(x => "• " + x.type + " — " + x.title + (x.text ? ": " + x.text : "")).join("\n") + "\n\nWould you like to know more about one of these?";
     return "I’m the JITS website assistant. I can help you explore the About page, colleges and academics, faculty, placements, campus facilities, published notices and events. Tell me which page or topic you want to know about. For admission, course or fee questions, choose Live Admissions Chat.";
   };
 
@@ -195,7 +195,7 @@ router.post("/assistant", async (req, res) => {
       const response = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(7000),
         body: JSON.stringify({
           model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
           instructions: `You are the friendly, helpful JITS website AI assistant. Answer questions about the JITS website and the institution using ONLY this current website knowledge: ${websiteKnowledge}. You may explain, summarize and guide users to relevant website pages. Do not invent names, facilities, policies, statistics, dates, fees or institutional facts. If the answer is not in the website knowledge, say it is not currently published and guide the visitor to the relevant page or college office. Never pretend to be a human. Admission, course, fee, eligibility, scholarship and seat questions are routed to human staff separately.`,
@@ -205,7 +205,7 @@ router.post("/assistant", async (req, res) => {
       });
       const data = await response.json();
       if (response.ok) {
-        const answer = data.output_text || (data.output || []).flatMap(item => item.content || []).filter(part => part.type === "output_text").map(part => part.text).join("\\n");
+        const answer = data.output_text || (data.output || []).flatMap(item => item.content || []).filter(part => part.type === "output_text").map(part => part.text).join("\n");
         if (answer) return res.json({ answer, mode: "ai" });
       }
       console.error("JITS AI provider error; using website knowledge fallback:", data?.error?.message || response.status);
