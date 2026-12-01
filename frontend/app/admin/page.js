@@ -42,7 +42,7 @@ export default function AdminPage() {
 
   async function refresh() {
     const headers={Authorization:`Bearer ${token}`};
-    const [d,e,q,s,ch,staff]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?page=${conversationMeta.page}&limit=30`,{headers}),apiRequest("/admin/assistant-staff",{headers})]);
+    const [d,e,q,s,ch,staff]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?page=${conversationMeta.page}&limit=30&search=${encodeURIComponent(chatSearch)}${chatStatusFilter!=="all"?`&status=${chatStatusFilter}`:""}`,{headers}),apiRequest("/admin/assistant-staff",{headers})]);
     setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setStats(s);setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});setAssistantStaff(staff.items||[]);
   }
   async function addDepartment(e){e.preventDefault();try{await apiRequest("/admin/departments",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(draft)});setDraft({name:"",slug:"",shortName:"",description:""});await refresh();}catch(err){setError(err.message);}}
