@@ -5,6 +5,7 @@ const portalUserSchema=new mongoose.Schema({
  mobile:{type:String,required:true,trim:true},
  passwordHash:{type:String,required:true},
  role:{type:String,enum:["student","faculty"],required:true},
+ facultyApproval:{type:String,enum:["pending","approved","rejected"],default:"approved"},
  rollNumber:{type:String,default:"",trim:true},
  department:{type:String,default:""},
  semester:{type:String,default:""},
