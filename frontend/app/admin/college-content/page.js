@@ -9,7 +9,7 @@ const resources = {
   colleges: { label: "Colleges", fields: ["name", "code", "category", "description", "courses"] },
   faculty: { label: "Faculty", fields: ["name", "designation", "department", "qualification", "experience", "email", "specialization", "professionalIntro", "researchPapers", "teachingVideo", "status", "approved"] },
   placements: { label: "Placements", fields: ["studentName", "department", "batch", "company", "companyLogo", "packageLpa", "photo", "published", "verified"] },
-  facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "description", "images", "videoUrl", "active"] },
+  facilities: { label: "Facilities", fields: ["collegeCode", "name", "category", "department", "description", "images", "videoUrl", "active"] },
   students: { label: "Students", fields: ["name", "email", "mobile", "password", "rollNumber", "department", "semester", "hallTicketUrl", "attendance", "results"] },
   notices: { label: "Notices", fields: ["title", "slug", "category", "summary", "content", "attachmentUrl", "isUrgent", "active"] }
 };
@@ -18,7 +18,7 @@ const emptyDraft = {
   colleges: { name: "", code: "", category: "engineering", description: "", courses: "" },
   faculty: { name: "", designation: "", department: "", qualification: "", experience: "", email: "", photo: "", specialization: "", professionalIntro: "", researchPapers: "", teachingVideo: "", status: "active", approved: false },
   placements: { studentName: "", department: "", batch: "", company: "", companyLogo: "", packageLpa: "", photo: "", published: false, verified: false },
-  facilities: { collegeCode: "JITS", name: "", category: "", description: "", images: "", videoUrl: "", active: true },
+  facilities: { collegeCode: "JITS", name: "", category: "", department: "", description: "", images: "", videoUrl: "", active: true },
   students: { name: "", email: "", mobile: "", password: "", rollNumber: "", department: "", semester: "", hallTicketUrl: "", attendance: "[]", results: "[]" },
   notices: { title: "", slug: "", category: "general", summary: "", content: "", attachmentUrl: "", isUrgent: false, active: true }
 };
