@@ -80,30 +80,6 @@ export default function AboutPage() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/90 via-[#10231D]/55 to-[#10231D]/15" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-[#10231D]/15" />
 
-        {/* Decorative orbit animation */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-[7%] top-[18%] z-[1] hidden h-[clamp(220px,30vw,390px)] w-[clamp(220px,30vw,390px)] opacity-70 md:block"
-        >
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 34, ease: "linear", repeat: Infinity }}
-            className="absolute inset-0 rounded-full border border-[#E2C995]/55"
-          >
-            <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E2C995] shadow-[0_0_22px_rgba(226,201,149,0.8)]" />
-          </motion.div>
-          <motion.div
-            animate={{ rotate: -360 }}
-            transition={{ duration: 48, ease: "linear", repeat: Infinity }}
-            className="absolute inset-[13%] rounded-full border border-dashed border-white/35"
-          />
-          <motion.div
-            animate={{ y: [0, -13, 0], opacity: [0.65, 1, 0.65] }}
-            transition={{ duration: 3.8, ease: "easeInOut", repeat: Infinity }}
-            className="absolute bottom-[18%] right-[13%] h-3 w-3 rounded-full bg-[#E2C995] shadow-[0_0_26px_rgba(226,201,149,0.75)]"
-          />
-        </div>
-
         <div className="container-wide relative z-10 w-full">
           <motion.div
             initial="hidden"
