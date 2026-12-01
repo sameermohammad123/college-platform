@@ -7,6 +7,7 @@ import jwt from "jsonwebtoken";
 import Admin from "../models/Admin.js";
 import ChatConversation from "../models/ChatConversation.js";
 import Department from "../models/Department.js";
+import Enquiry from "../models/Enquiry.js";
 import PortalUser from "../models/PortalUser.js";
 import FacultyRecord from "../models/FacultyRecord.js";
 import publicRoutes from "../routes/public.js";
@@ -37,6 +38,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   let studentUser;
   let pendingFacultyUser;
   const testSlug = `ci-test-department-${Date.now()}`;
+  const enquiryMarker = `JITSCRM${Date.now()}`;
+  const enquiryEmails = [`${enquiryMarker.toLowerCase()}-new@example.test`, `${enquiryMarker.toLowerCase()}-closed@example.test`];
 
   try {
     await ChatConversation.deleteMany({ sessionId });
@@ -99,6 +102,21 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(deletedDepartment.status, 200);
     assert.equal(await Department.exists({ _id: departmentId }), null);
 
+    await Enquiry.create([
+      { name: "CRM Search New", email: enquiryEmails[0], phone: "+919876543210", course: enquiryMarker, status: "new" },
+      { name: "CRM Search Closed", email: enquiryEmails[1], phone: "+919876543211", course: enquiryMarker, status: "closed" }
+    ]);
+    const crmSearch = await fetch(`${base}/admin/enquiries?search=${enquiryMarker}&status=new&page=1&limit=10`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(crmSearch.status, 200);
+    const crmData = await crmSearch.json();
+    assert.equal(crmData.total, 1, "CRM search and status filter should apply across the database");
+    assert.equal(crmData.items[0].email, enquiryEmails[0]);
+    assert.equal(crmData.counts.total, 2, "CRM summary counts should include all enquiry records");
+    assert.equal(crmData.counts.new, 1);
+    assert.equal(crmData.counts.closed, 1);
+    const crmRegexSafe = await fetch(`${base}/admin/enquiries?search=%5B&status=all`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(crmRegexSafe.status, 200, "search input containing regex metacharacters must be treated literally");
+
     studentUser = await PortalUser.create({ name: "CI Student", email: `jits-student-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("student-password-123", 4), role: "student", rollNumber: "CI-STUDENT-001", active: true });
     const studentLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentUser.email, password: "student-password-123", role: "student" }) });
     assert.equal(studentLogin.status, 200, "active student should be able to sign in");
@@ -128,6 +146,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   } finally {
     await ChatConversation.deleteMany({ sessionId });
     await Department.deleteMany({ slug: testSlug });
+    await Enquiry.deleteMany({ email: { $in: enquiryEmails } });
     if (facultyUser) { await FacultyRecord.deleteMany({ faculty: facultyUser._id }); await PortalUser.deleteOne({ _id: facultyUser._id }); }
     if (studentUser) await PortalUser.deleteOne({ _id: studentUser._id });
     if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
