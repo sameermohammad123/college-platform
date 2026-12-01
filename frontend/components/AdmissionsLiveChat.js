@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, Loader2, Headphones } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { apiRequest } from "../lib/api";
 
 const SESSION_KEY = "jits_admissions_chat_session";
