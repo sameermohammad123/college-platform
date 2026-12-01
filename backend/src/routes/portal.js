@@ -54,4 +54,23 @@ router.patch("/faculty-applications/:id",requireAuth,requireRole("super_admin"),
  }catch(e){next(e);}
 });
 
+
+// Faculty academic records remain unpublished until a super administrator reviews them.
+router.get("/faculty-records",requireAuth,requireRole("super_admin"),async(req,res,next)=>{
+ try{
+  const status=["pending","approved","rejected"].includes(req.query.status)?req.query.status:"pending";
+  const items=await FacultyRecord.find({status}).populate("faculty","name email department designation").sort({createdAt:-1}).limit(300).lean();
+  res.json({items});
+ }catch(e){next(e);}
+});
+router.patch("/faculty-records/:id",requireAuth,requireRole("super_admin"),async(req,res,next)=>{
+ try{
+  const decision=req.body?.decision;
+  if(!["approved","rejected"].includes(decision))return res.status(400).json({message:"Choose approve or reject."});
+  const item=await FacultyRecord.findByIdAndUpdate(req.params.id,{status:decision},{new:true,runValidators:true}).populate("faculty","name email department designation");
+  if(!item)return res.status(404).json({message:"Faculty record not found."});
+  res.json({item,message:decision==="approved"?"Faculty record approved.":"Faculty record rejected."});
+ }catch(e){next(e);}
+});
+
 export default router;
