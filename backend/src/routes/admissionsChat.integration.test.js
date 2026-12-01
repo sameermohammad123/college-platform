@@ -146,9 +146,12 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const createdEventResponse = await fetch(`${base}/admin/events`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ title: "CI Integration Event", slug: eventSlug, category: "Academic", summary: "Test event", published: true }) });
     assert.equal(createdEventResponse.status, 201);
     const eventId = (await createdEventResponse.json()).item._id;
+    const publicEvents = await fetch(`${base}/public/events`);
+    assert.ok((await publicEvents.json()).items.some(item => item._id === eventId));
     const updatedEventResponse = await fetch(`${base}/admin/events/${eventId}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ summary: "Updated test event", published: false }) });
     assert.equal(updatedEventResponse.status, 200);
     assert.equal((await updatedEventResponse.json()).item.summary, "Updated test event");
+    assert.ok(!(await (await fetch(`${base}/public/events`)).json()).items.some(item => item._id === eventId), "unpublished events must not be public");
     const deletedEventResponse = await fetch(`${base}/admin/events/${eventId}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(deletedEventResponse.status, 200);
     assert.equal(await Event.exists({ _id: eventId }), null);
@@ -156,6 +159,10 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const createdNoticeResponse = await fetch(`${base}/admin/notices`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ title: "CI Integration Notice", slug: noticeSlug, category: "academic", summary: "Test notice", content: "Notice content", active: true }) });
     assert.equal(createdNoticeResponse.status, 201);
     const noticeId = (await createdNoticeResponse.json()).item._id;
+    const publicNotices = await fetch(`${base}/public/notices?category=academic`);
+    assert.ok((await publicNotices.json()).items.some(item => item._id === noticeId));
+    const publicNoticeDetail = await fetch(`${base}/public/notices/${noticeSlug}`);
+    assert.equal(publicNoticeDetail.status, 200);
     const updatedNoticeResponse = await fetch(`${base}/admin/notices/${noticeId}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ summary: "Updated notice summary", isUrgent: true }) });
     assert.equal(updatedNoticeResponse.status, 200);
     assert.equal((await updatedNoticeResponse.json()).item.isUrgent, true);
