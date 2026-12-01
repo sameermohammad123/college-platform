@@ -16,6 +16,8 @@ export default function AdminPage() {
   const [assistantStaff,setAssistantStaff] = useState([]);
   const [chatSearch,setChatSearch] = useState("");
   const [chatStatusFilter,setChatStatusFilter] = useState("all");
+  const [chatDrafts,setChatDrafts] = useState({});
+  const [sendingChat,setSendingChat] = useState({});
   const [staffDraft,setStaffDraft] = useState({name:"",email:"",password:""});
   const [staffSaving,setStaffSaving] = useState(false);
   const [isSuperAdmin,setIsSuperAdmin] = useState(false);
@@ -57,6 +59,29 @@ export default function AdminPage() {
   async function loadEnquiryPage(page){try{const result=await apiRequest(`/admin/enquiries?page=${page}&limit=50`,{headers:{Authorization:`Bearer ${token}`}});setEnquiries(result.items);setEnquiryMeta({total:result.total??result.items.length,page:result.page??page,pages:result.pages??1,limit:result.limit??50});}catch(err){setError(err.message);}}
   async function createSupportStaff(e){e.preventDefault();setStaffSaving(true);setError("");try{await apiRequest("/admin/assistant-staff",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(staffDraft)});setStaffDraft({name:"",email:"",password:""});await refresh();}catch(err){setError(err.message);}finally{setStaffSaving(false);}}
   async function loadChatPage(page=1,search=chatSearch,status=chatStatusFilter){try{const params=new URLSearchParams({page:String(page),limit:"30"});if(search.trim())params.set("search",search.trim());if(status!=="all")params.set("status",status);const result=await apiRequest(`/admin/assistant-conversations?${params.toString()}`,{headers:{Authorization:`Bearer ${token}`}});setConversations(result.items||[]);setConversationMeta({total:result.total??0,page:result.page??page,pages:result.pages??1,limit:result.limit??30});}catch(err){setError(err.message);}}
+  useEffect(() => {
+    if (tab !== "chats" || !token) return;
+    const timer = setInterval(() => { loadChatPage(conversationMeta.page, chatSearch, chatStatusFilter); }, 3000);
+    return () => clearInterval(timer);
+  }, [tab, token, conversationMeta.page, chatSearch, chatStatusFilter]);
+
+  async function sendStaffReply(e, chatId) {
+    e.preventDefault();
+    const message = String(chatDrafts[chatId] || "").trim();
+    if (!message || sendingChat[chatId]) return;
+    setSendingChat(current => ({ ...current, [chatId]: true }));
+    try {
+      await apiRequest(`/admin/assistant-conversations/${chatId}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message })
+      });
+      setChatDrafts(current => ({ ...current, [chatId]: "" }));
+      await loadChatPage(conversationMeta.page, chatSearch, chatStatusFilter);
+    } catch (err) { setError(err.message); }
+    finally { setSendingChat(current => ({ ...current, [chatId]: false })); }
+  }
+
   async function removeEnquiry(id){if(!confirm("Delete this enquiry permanently?"))return;try{await apiRequest(`/admin/enquiries/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});if(enquiries.length===1&&enquiryMeta.page>1)await loadEnquiryPage(enquiryMeta.page-1);else await refresh();}catch(err){setError(err.message);}}
   async function removeAllEnquiries(){if(!enquiryMeta.total)return;if(!confirm(`Permanently delete all ${enquiryMeta.total} enquiries? This cannot be undone.`))return;setDeletingAll(true);try{await apiRequest("/admin/enquiries",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await loadEnquiryPage(1);const s=await apiRequest("/admin/dashboard",{headers:{Authorization:`Bearer ${token}`}});setStats(s);}catch(err){setError(err.message);}finally{setDeletingAll(false);}}
   function logout(){localStorage.removeItem("jits_admin_token");localStorage.removeItem("jits_admin_user");router.push("/admin/login");}
@@ -117,7 +142,7 @@ export default function AdminPage() {
     </div>
     <div className="overflow-hidden rounded-2xl border border-[#E5E7E1] bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
-        <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Visitor messages, contact details and staff follow-up in one place.</p></div>
+        <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Live visitor chat, replies, contact details and staff follow-up. Inbox refreshes automatically every few seconds.</p></div>
         <div className="flex flex-wrap gap-2">
           {isSuperAdmin&&<details className="relative">
             <summary className="cursor-pointer rounded-xl border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D]">+ Add admissions staff</summary>
@@ -143,7 +168,11 @@ export default function AdminPage() {
           </summary>
           <div className="ml-0 mt-4 space-y-3 rounded-xl bg-[#F8F9F5] p-4 md:ml-[52px]">
             <div className="grid gap-2 rounded-xl border border-[#E5E7E1] bg-white p-3 text-xs sm:grid-cols-3"><p><span className="block text-[10px] uppercase text-[#879188]">Visitor</span><strong>{chat.visitor?.name||"Not provided"}</strong></p><p><span className="block text-[10px] uppercase text-[#879188]">Email</span>{chat.visitor?.email?<a className="font-semibold text-[#8A7047]" href={`mailto:${chat.visitor.email}`}>{chat.visitor.email}</a>:"Not provided"}</p><p><span className="block text-[10px] uppercase text-[#879188]">Phone</span>{chat.visitor?.phone?<a className="font-semibold text-[#8A7047]" href={`tel:${chat.visitor.phone}`}>{chat.visitor.phone}</a>:"Not provided"}</p></div>
-            {(chat.messages||[]).map((m,i)=><div key={i} className={m.role==="user"?"ml-auto max-w-[88%] rounded-xl bg-[#17372D] p-3 text-white":"max-w-[88%] rounded-xl border border-[#E5E7E1] bg-white p-3 text-[#26352D]"}><p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-65">{m.role==="user"?"Visitor":"JITS Assistant"}</p><p className="whitespace-pre-wrap text-xs leading-5">{m.content}</p><p className="mt-1 text-right text-[9px] opacity-50">{m.createdAt?new Date(m.createdAt).toLocaleString():""}</p></div>)}
+            {(chat.messages||[]).map((m,i)=><div key={i} className={m.role==="user"?"ml-auto max-w-[88%] rounded-xl bg-[#17372D] p-3 text-white":m.role==="staff"?"max-w-[88%] rounded-xl border border-[#D8C49A] bg-[#FFF9EA] p-3 text-[#26352D]":"max-w-[88%] rounded-xl border border-[#E5E7E1] bg-white p-3 text-[#26352D]"}><p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-65">{m.role==="user"?"Visitor":m.role==="staff"?(m.senderName||"Admissions Staff"):"JITS Assistant"}</p><p className="whitespace-pre-wrap text-xs leading-5">{m.content}</p><p className="mt-1 text-right text-[9px] opacity-50">{m.createdAt?new Date(m.createdAt).toLocaleString():""}</p></div>)}
+            <form onSubmit={e=>sendStaffReply(e,chat._id)} className="flex gap-2 border-t border-[#E2E6DE] pt-3">
+              <input value={chatDrafts[chat._id]||""} onChange={e=>setChatDrafts(current=>({...current,[chat._id]:e.target.value}))} placeholder="Reply directly to this visitor…" maxLength={2000} className="min-w-0 flex-1 rounded-xl border border-[#DDE2DA] bg-white px-4 py-3 text-xs outline-none focus:border-[#B9975B]"/>
+              <button disabled={!String(chatDrafts[chat._id]||"").trim()||sendingChat[chat._id]} className="rounded-xl bg-[#17372D] px-5 py-3 text-xs font-semibold text-white disabled:opacity-40">{sendingChat[chat._id]?"Sending…":"Send reply"}</button>
+            </form>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E6DE] pt-3">
               <div className="flex flex-wrap gap-2"><label className="text-xs font-semibold text-[#53675B]">Status <select value={chat.status||"new"} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:e.target.value})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label>
               <label className="text-xs font-semibold text-[#53675B]">Assign to <select value={chat.assignedTo?._id||chat.assignedTo||""} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:chat.status||"new",assignedTo:e.target.value||null})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 max-w-[190px] rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="">Unassigned</option>{assistantStaff.map(person=><option key={person._id} value={person._id}>{person.name} · {person.role}</option>)}</select></label></div>
