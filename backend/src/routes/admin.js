@@ -127,7 +127,11 @@ router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, 
 });
 router.patch("/enquiries/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
-    const item = await Enquiry.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true });
+    const status = String(req.body?.status || "");
+    if (!["new", "contacted", "closed"].includes(status)) {
+      return res.status(400).json({ message: "Choose a valid enquiry status." });
+    }
+    const item = await Enquiry.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ message: "Enquiry not found" });
     res.json({ item });
   } catch (error) { next(error); }
