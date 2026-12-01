@@ -24,6 +24,7 @@ export default function FloatingActions() {
   const [view, setView] = useState(null);
   const [messages, setMessages] = useState([HELLO]);
   const [sessionId, setSessionId] = useState("");
+  const [visitorDetails, setVisitorDetails] = useState({ name: "", email: "", phone: "" });
   const [draft, setDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -63,6 +64,7 @@ export default function FloatingActions() {
         body: JSON.stringify({
           message: question,
           sessionId: activeSessionId,
+          visitor: visitorDetails,
           history: messages.slice(-8).map(({ role, content }) => ({ role, content }))
         })
       });
@@ -171,6 +173,15 @@ export default function FloatingActions() {
               <div ref={bottomRef} />
             </div>
             <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="border-t border-[#E6E3DA] bg-white p-3">
+              <details className="mb-2 rounded-xl border border-[#E8E4D9] bg-[#FBFAF7] px-3 py-2">
+                <summary className="cursor-pointer text-[10px] font-semibold text-[#68756D]">Add your contact details (optional)</summary>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <input aria-label="Your name" value={visitorDetails.name} onChange={e=>setVisitorDetails({...visitorDetails,name:e.target.value})} placeholder="Your name" maxLength={120} className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2 text-xs outline-none focus:border-[#B99A5C]"/>
+                  <input aria-label="Your email" type="email" value={visitorDetails.email} onChange={e=>setVisitorDetails({...visitorDetails,email:e.target.value})} placeholder="Email address" maxLength={160} className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2 text-xs outline-none focus:border-[#B99A5C]"/>
+                  <input aria-label="Your phone" type="tel" value={visitorDetails.phone} onChange={e=>setVisitorDetails({...visitorDetails,phone:e.target.value})} placeholder="Phone number" maxLength={30} className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2 text-xs outline-none focus:border-[#B99A5C] sm:col-span-2"/>
+                </div>
+                <p className="mt-1 text-[9px] text-[#929A92]">Only shared with the JITS team to respond to your question.</p>
+              </details>
               <div className="flex items-center gap-2 rounded-full border border-[#DCD9CF] bg-[#FBFAF7] p-1.5 pl-4 focus-within:border-[#B99A5C]">
                 <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask your question…" maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B]" />
                 <button type="submit" disabled={!draft.trim() || chatLoading} aria-label="Send message" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#15372E] text-[#D7B875] transition hover:bg-[#244C3F] disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button>
