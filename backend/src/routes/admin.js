@@ -177,6 +177,24 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor"), asy
   } catch (error) { next(error); }
 });
 
+
+router.post("/assistant-conversations/:id/messages", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try {
+    const content = String(req.body?.message || "").trim().slice(0, 2000);
+    if (!content) return res.status(400).json({ message: "Please enter a reply." });
+    const item = await ChatConversation.findByIdAndUpdate(
+      req.params.id,
+      {
+        $push: { messages: { role: "staff", senderName: req.admin.name, content } },
+        $set: { lastMessageAt: new Date(), status: "in_progress" }
+      },
+      { new: true, runValidators: true }
+    ).populate("assignedTo", "name email role");
+    if (!item) return res.status(404).json({ message: "Conversation not found." });
+    res.status(201).json({ item });
+  } catch (error) { next(error); }
+});
+
 router.patch("/assistant-conversations/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
     const status = req.body?.status;
