@@ -9,7 +9,7 @@ const router = Router();
 const resources = [
   { path: "colleges", Model: College, publicFilter: { active: true }, sort: { order: 1, name: 1 } },
   { path: "faculty", Model: Faculty, publicFilter: { status: "active", approved: true }, sort: { name: 1 } },
-  { path: "placements", Model: Placement, publicFilter: { published: true }, sort: { batch: -1, packageLpa: -1 } },
+  { path: "placements", Model: Placement, publicFilter: { published: true, verified: true }, sort: { batch: -1, packageLpa: -1 } },
   { path: "facilities", Model: Facility, publicFilter: { active: true }, sort: { order: 1, name: 1 } }
 ];
 
