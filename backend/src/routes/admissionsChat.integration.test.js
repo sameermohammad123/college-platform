@@ -188,6 +188,16 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal((await studentPortal.json()).user.role, "student");
     const studentAdminDenied = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${studentSession.token}` } });
     assert.equal(studentAdminDenied.status, 401, "portal tokens must never access admin endpoints");
+    const adminStudentList = await fetch(`${base}/admin/students`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(adminStudentList.status, 200);
+    assert.ok((await adminStudentList.json()).items.some(item => item._id === studentUser._id.toString()));
+    const studentUpdate = await fetch(`${base}/admin/students/${studentUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ semester: "M.Tech II-I", attendance: 92, results: [{ subject: "Quantum Computing", grade: "A" }], hallTicketUrl: "/uploads/ci-hall-ticket.pdf" }) });
+    assert.equal(studentUpdate.status, 200);
+    const updatedStudent = (await studentUpdate.json()).item;
+    assert.equal(updatedStudent.attendance, 92);
+    assert.equal(updatedStudent.semester, "M.Tech II-I");
+    assert.equal(updatedStudent.hallTicketUrl, "/uploads/ci-hall-ticket.pdf");
+
 
     pendingFacultyUser = await PortalUser.create({ name: "CI Pending Faculty", email: `jits-pending-faculty-${Date.now()}@example.test`, mobile: "+919876543211", passwordHash: await bcrypt.hash("faculty-password-123", 4), role: "faculty", facultyApproval: "pending", active: false });
     const pendingFacultyLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingFacultyUser.email, password: "faculty-password-123", role: "faculty" }) });
@@ -204,6 +214,14 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const facultyToken = jwt.sign({ sub: facultyUser._id.toString(), role: "faculty", kind: "portal" }, process.env.JWT_SECRET, { expiresIn: "5m" });
     const editedRecord = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Updated CI Research Submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
     assert.equal(editedRecord.status, 200);
+    const facultyOwnRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${facultyToken}` } });
+    assert.equal(facultyOwnRecords.status, 200);
+    const facultyCreatedRecord = await fetch(`${base}/portal/faculty/research`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CI Faculty Research", details: "Faculty-owned submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
+    assert.equal(facultyCreatedRecord.status, 201);
+    const createdFacultyRecord = (await facultyCreatedRecord.json()).item;
+    assert.equal(createdFacultyRecord.status, "pending", "new faculty records must wait for admin review");
+    assert.equal(createdFacultyRecord.faculty, facultyUser._id.toString());
+
     assert.equal((await FacultyRecord.findById(facultyRecord._id)).status, "pending", "editing an approved record must return it to pending review");
   } finally {
     await ChatConversation.deleteMany({ sessionId });
