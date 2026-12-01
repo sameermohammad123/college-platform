@@ -27,6 +27,7 @@ export default function FloatingActions() {
   const [visitorDetails, setVisitorDetails] = useState({ name: "", email: "", phone: "" });
   const [draft, setDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatMode, setChatMode] = useState("assistant");
   const [chatError, setChatError] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", course: "CSE", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -45,6 +46,22 @@ export default function FloatingActions() {
   }, []);
 
   useEffect(() => {
+    if (view !== "assistant" || !sessionId) return;
+    let active = true;
+    const syncThread = async () => {
+      try {
+        const result = await apiRequest(`/public/assistant-conversations/${encodeURIComponent(sessionId)}`);
+        if (active && Array.isArray(result.messages) && result.messages.length) {
+          setMessages([HELLO, ...result.messages.map(({ role, content }) => ({ role: role === "staff" ? "staff" : role, content }))]);
+        }
+      } catch {}
+    };
+    syncThread();
+    const timer = setInterval(syncThread, 2500);
+    return () => { active = false; clearInterval(timer); };
+  }, [view, sessionId]);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, chatLoading]);
 
@@ -59,6 +76,15 @@ export default function FloatingActions() {
     setChatError("");
     setChatLoading(true);
     try {
+      if (chatMode === "staff") {
+        await apiRequest(`/public/assistant-conversations/${encodeURIComponent(activeSessionId)}/messages`, {
+          method: "POST",
+          body: JSON.stringify({ message: question, visitor: visitorDetails })
+        });
+        const result = await apiRequest(`/public/assistant-conversations/${encodeURIComponent(activeSessionId)}`);
+        setMessages([HELLO, ...(result.messages || []).map(({ role, content }) => ({ role: role === "staff" ? "staff" : role, content }))]);
+        return;
+      }
       const result = await apiRequest("/public/assistant", {
         method: "POST",
         body: JSON.stringify({
@@ -149,9 +175,10 @@ export default function FloatingActions() {
               <button onClick={() => setView("menu")} aria-label="Back to support menu" className="rounded-full p-1.5 text-white/80 hover:bg-white/10"><ChevronLeft className="h-5 w-5" /></button>
               <div className="grid h-10 w-10 place-items-center rounded-2xl border border-[#D7B875]/40 bg-white/10 text-[#D7B875]"><Bot className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold">JITS Smart Assistant</h3>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/65"><span className="h-1.5 w-1.5 rounded-full bg-[#8CC49A]" /> Online · Website support</p>
+                <h3 className="text-sm font-semibold">{chatMode === "staff" ? "Admissions Live Chat" : "JITS Smart Assistant"}</h3>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/65"><span className="h-1.5 w-1.5 rounded-full bg-[#8CC49A]" /> {chatMode === "staff" ? "Send a message to the admissions team" : "Website support"}</p>
               </div>
+              <button onClick={() => setChatMode(chatMode === "assistant" ? "staff" : "assistant")} className="rounded-full border border-white/20 px-2.5 py-2 text-[10px] font-semibold text-[#E7C987] hover:bg-white/10">{chatMode === "staff" ? "AI help" : "Chat with staff"}</button>
               <button onClick={() => setMessages([HELLO])} title="Start a new conversation" className="rounded-full p-2 text-white/75 hover:bg-white/10"><RotateCcw className="h-4 w-4" /></button>
               <button onClick={closePanel} aria-label="Close assistant" className="rounded-full p-2 text-white/75 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </header>
@@ -162,8 +189,8 @@ export default function FloatingActions() {
               </div>
               {messages.map((item, index) => (
                 <div key={index} className={item.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                  <div className={item.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-[#15372E] px-3.5 py-3 text-xs leading-5 text-white" : "max-w-[88%] rounded-2xl rounded-bl-md border border-[#E7E5DD] bg-white px-3.5 py-3 text-xs leading-5 text-[#26352D] shadow-sm"}>
-                    {item.content}
+                  <div className={item.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md bg-[#15372E] px-3.5 py-3 text-xs leading-5 text-white" : item.role === "staff" ? "max-w-[88%] rounded-2xl rounded-bl-md border border-[#D8C49A] bg-[#FFF9EA] px-3.5 py-3 text-xs leading-5 text-[#26352D] shadow-sm" : "max-w-[88%] rounded-2xl rounded-bl-md border border-[#E7E5DD] bg-white px-3.5 py-3 text-xs leading-5 text-[#26352D] shadow-sm"}>
+                    {item.role === "staff" ? <span className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-[#9A773A]">Admissions team</span> : null}{item.content}
                   </div>
                 </div>
               ))}
@@ -183,10 +210,10 @@ export default function FloatingActions() {
                 <p className="mt-1 text-[9px] text-[#929A92]">Only shared with the JITS team to respond to your question.</p>
               </details>
               <div className="flex items-center gap-2 rounded-full border border-[#DCD9CF] bg-[#FBFAF7] p-1.5 pl-4 focus-within:border-[#B99A5C]">
-                <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask your question…" maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B]" />
+                <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={chatMode === "staff" ? "Message admissions staff…" : "Ask your question…"} maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B]" />
                 <button type="submit" disabled={!draft.trim() || chatLoading} aria-label="Send message" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#15372E] text-[#D7B875] transition hover:bg-[#244C3F] disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button>
               </div>
-              <p className="mt-2 text-center text-[9px] text-[#929A92]">For official confirmation, contact the JITS campus office.</p>
+              <p className="mt-2 text-center text-[9px] text-[#929A92]">{chatMode === "staff" ? "Your message is saved. Staff replies will appear here automatically." : "For official confirmation, contact the JITS campus office."}</p>
             </form>
           </section>
         )}
