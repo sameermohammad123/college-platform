@@ -78,6 +78,39 @@ router.post("/enquiries", async (req, res, next) => {
 });
 
 
+
+router.get("/assistant-conversations/:sessionId", async (req, res, next) => {
+  try {
+    const sessionId = String(req.params.sessionId || "").slice(0, 100);
+    const item = await ChatConversation.findOne({ sessionId }).select("messages status lastMessageAt").lean();
+    if (!item) return res.json({ messages: [], status: "new" });
+    res.json({ messages: item.messages || [], status: item.status || "new", lastMessageAt: item.lastMessageAt });
+  } catch (error) { next(error); }
+});
+
+router.post("/assistant-conversations/:sessionId/messages", async (req, res, next) => {
+  try {
+    const sessionId = String(req.params.sessionId || "").trim().slice(0, 100);
+    const content = String(req.body?.message || "").trim().slice(0, 2000);
+    const visitor = {
+      name: String(req.body?.visitor?.name || "").trim().slice(0, 120),
+      email: String(req.body?.visitor?.email || "").trim().toLowerCase().slice(0, 160),
+      phone: String(req.body?.visitor?.phone || "").trim().slice(0, 30)
+    };
+    if (!sessionId || !content) return res.status(400).json({ message: "A chat session and message are required." });
+    const item = await ChatConversation.findOneAndUpdate(
+      { sessionId },
+      {
+        $push: { messages: { role: "user", content } },
+        $set: { lastMessageAt: new Date(), ...(visitor.name || visitor.email || visitor.phone ? { visitor } : {}) },
+        $setOnInsert: { source: "website", status: "new" }
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    res.status(201).json({ message: "Message sent to the admissions team.", conversationId: item._id });
+  } catch (error) { next(error); }
+});
+
 router.post("/assistant", async (req, res, next) => {
   const message = String(req.body?.message || "").trim().slice(0, 1200);
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
