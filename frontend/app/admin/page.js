@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "../../lib/api";
-import { LayoutDashboard, BookOpen, CalendarDays, Inbox, LogOut, Plus, Trash2, Settings2, Search, ChevronDown, ChevronLeft, ChevronRight, Users, Clock3, CheckCircle2, X, MessageSquare } from "lucide-react";
+import { LayoutDashboard, BookOpen, CalendarDays, Inbox, LogOut, Plus, Trash2, Settings2, Search, ChevronDown, ChevronLeft, ChevronRight, Users, ClipboardCheck, Clock3, CheckCircle2, X, MessageSquare } from "lucide-react";
 
 export default function AdminPage() {
   const router = useRouter();
