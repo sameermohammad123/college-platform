@@ -18,6 +18,7 @@ export default function AdminPage() {
   const [chatStatusFilter,setChatStatusFilter] = useState("all");
   const [staffDraft,setStaffDraft] = useState({name:"",email:"",password:""});
   const [staffSaving,setStaffSaving] = useState(false);
+  const [isSuperAdmin,setIsSuperAdmin] = useState(false);
   const [conversationMeta,setConversationMeta] = useState({ total: 0, page: 1, pages: 1, limit: 30 });
   const [enquiryMeta,setEnquiryMeta] = useState({ total: 0, page: 1, pages: 1, limit: 50 });
   const [enquirySearch,setEnquirySearch] = useState("");
@@ -30,6 +31,7 @@ export default function AdminPage() {
     const t = localStorage.getItem("jits_admin_token");
     if (!t) { router.replace("/admin/login"); return; }
     setToken(t);
+    try { setIsSuperAdmin(JSON.parse(localStorage.getItem("jits_admin_user") || "{}").role === "super_admin"); } catch {}
     const headers = { Authorization:`Bearer ${t}` };
     Promise.all([
       apiRequest("/admin/dashboard",{headers}),
@@ -117,7 +119,7 @@ export default function AdminPage() {
       <div className="flex flex-col gap-3 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
         <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Visitor messages, contact details and staff follow-up in one place.</p></div>
         <div className="flex flex-wrap gap-2">
-          <details className="relative">
+          {isSuperAdmin&&<details className="relative">
             <summary className="cursor-pointer rounded-xl border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D]">+ Add admissions staff</summary>
             <form onSubmit={createSupportStaff} className="absolute right-0 z-20 mt-2 w-[min(320px,calc(100vw-40px))] space-y-2 rounded-xl border border-[#E5E7E1] bg-white p-4 shadow-xl">
               <p className="text-sm font-semibold text-[#1C3028]">Create staff login</p>
@@ -127,7 +129,7 @@ export default function AdminPage() {
               <p className="text-[10px] leading-4 text-[#879188]">Creates an Editor login with access to the admin workspace and support inbox.</p>
               <button disabled={staffSaving} className="w-full rounded-lg bg-[#17372D] px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{staffSaving?"Creating…":"Create staff account"}</button>
             </form>
-          </details>
+          </details>}
           <label className="flex min-w-[210px] items-center gap-2 rounded-xl border border-[#DDE2DA] px-3 py-2"><Search size={15}/><input value={chatSearch} onChange={e=>{setChatSearch(e.target.value);loadChatPage(1,e.target.value,chatStatusFilter);}} placeholder="Search chats or contact..." className="w-full text-xs outline-none"/></label>
           <select value={chatStatusFilter} onChange={e=>{setChatStatusFilter(e.target.value);loadChatPage(1,chatSearch,e.target.value);}} className="rounded-xl border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="all">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select>
         </div>
