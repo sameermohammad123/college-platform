@@ -140,10 +140,24 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor"), asy
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
     const filter = {};
     if (["new", "in_progress", "resolved"].includes(req.query.status)) filter.status = req.query.status;
+    if (req.query.assignedTo === "unassigned") filter.assignedTo = null;
+    else if (req.query.assignedTo) filter.assignedTo = req.query.assignedTo;
+    const search = String(req.query.search || "").trim().slice(0, 100);
+    if (search) {
+      const safe = search.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    const filter = {};
+    if (["new", "in_progress", "resolved"].includes(req.query.status)) filter.status = req.query.status;
+    const total = await ChatConversation.countDocuments(filter);");
+      filter.$or = [
+        { "visitor.name": { $regex: safe, $options: "i" } },
+        { "visitor.email": { $regex: safe, $options: "i" } },
+        { "visitor.phone": { $regex: safe, $options: "i" } },
+        { "messages.content": { $regex: safe, $options: "i" } }
+      ];
+    }
     const total = await ChatConversation.countDocuments(filter);
     const pages = Math.max(1, Math.ceil(total / limit));
     const page = Math.min(requestedPage, pages);
-    const items = await ChatConversation.find(filter).sort({ lastMessageAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
+    const items = await ChatConversation.find(filter).populate("assignedTo", "name email role").sort({ lastMessageAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
     res.json({ items, total, page, pages, limit });
   } catch (error) { next(error); }
 });
