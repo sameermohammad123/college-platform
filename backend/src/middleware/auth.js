@@ -7,6 +7,7 @@ export async function requireAuth(req, res, next) {
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token) return res.status(401).json({ message: "Authentication required" });
     const payload = jwt.verify(token, process.env.JWT_SECRET);
+    if (payload.kind === "portal") return res.status(401).json({ message: "Portal sessions cannot access admin endpoints" });
     const admin = await Admin.findById(payload.sub).select("-passwordHash");
     if (!admin || !admin.active) return res.status(401).json({ message: "Account unavailable" });
     req.admin = admin;
