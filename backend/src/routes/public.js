@@ -102,7 +102,7 @@ router.post("/assistant-conversations/:sessionId/messages", async (req, res, nex
       phone: String(req.body?.visitor?.phone || "").trim().slice(0, 30)
     };
     if (!sessionId || !content) return res.status(400).json({ message: "A chat session and message are required." });
-    if (visitor.name.length < 2 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(visitor.email) || !/^[+0-9() -]{8,18}$/.test(visitor.phone)) {
+    if (visitor.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitor.email) || !/^[+0-9() -]{8,18}$/.test(visitor.phone)) {
       return res.status(400).json({ message: "Please provide a valid name, email address and phone number before chatting." });
     }
     const item = await ChatConversation.findOneAndUpdate(
@@ -126,7 +126,7 @@ router.post("/assistant", async (req, res) => {
   const visitorEmail = String(visitor.email || "").trim().toLowerCase();
   const visitorPhone = String(visitor.phone || "").trim();
   if (!message) return res.status(400).json({ message: "Please enter a question." });
-  if (visitorName.length < 2 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(visitorEmail) || !/^[+0-9() -]{8,18}$/.test(visitorPhone)) {
+  if (visitorName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitorEmail) || !/^[+0-9() -]{8,18}$/.test(visitorPhone)) {
     return res.status(400).json({ message: "Please provide a valid name, email address and phone number before using the JITS assistant." });
   }
 
