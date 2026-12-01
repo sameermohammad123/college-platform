@@ -23,6 +23,7 @@ const SUGGESTIONS = [
 export default function FloatingActions() {
   const [view, setView] = useState(null);
   const [messages, setMessages] = useState([HELLO]);
+  const [sessionId, setSessionId] = useState("");
   const [draft, setDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -34,14 +35,25 @@ export default function FloatingActions() {
   const inputRef = useRef(null);
 
   useEffect(() => {
+    let id = window.sessionStorage.getItem("jits_chat_session");
+    if (!id) {
+      id = window.crypto?.randomUUID?.() || `jits-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.sessionStorage.setItem("jits_chat_session", id);
+    }
+    setSessionId(id);
+  }, []);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, chatLoading]);
 
   async function sendMessage(text = draft) {
     const question = text.trim();
     if (!question || chatLoading) return;
-    const nextMessages = [...messages, { role: "user", content: question }];
-    setMessages(nextMessages);
+    const activeSessionId = sessionId || window.sessionStorage.getItem("jits_chat_session") || (window.crypto?.randomUUID?.() || `jits-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    window.sessionStorage.setItem("jits_chat_session", activeSessionId);
+    setSessionId(activeSessionId);
+    setMessages((current) => [...current, { role: "user", content: question }]);
     setDraft("");
     setChatError("");
     setChatLoading(true);
@@ -50,7 +62,8 @@ export default function FloatingActions() {
         method: "POST",
         body: JSON.stringify({
           message: question,
-          history: nextMessages.slice(-8).map(({ role, content }) => ({ role, content }))
+          sessionId: activeSessionId,
+          history: messages.slice(-8).map(({ role, content }) => ({ role, content }))
         })
       });
       setMessages((current) => [...current, { role: "assistant", content: result.answer }]);
