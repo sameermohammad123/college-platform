@@ -224,7 +224,7 @@ export default function FloatingActions() {
               ))}
               {chatLoading && <div className="flex justify-start"><div className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-xs text-[#68756D] shadow-sm"><Loader2 className="h-4 w-4 animate-spin text-[#A17D3F]" /> Checking JITS information…</div></div>}
               {chatError && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{chatError}</div>}
-              {messages.length === 1 && <div className="space-y-2 pt-1">{SUGGESTIONS.map((suggestion) => <button key={suggestion} onClick={() => sendMessage(suggestion)} className="block w-full rounded-full border border-[#DCD9CF] bg-white px-3 py-2.5 text-left text-[11px] font-medium text-[#385147] transition hover:border-[#B99A5C] hover:bg-[#F5F1E8]">{suggestion}</button>)}</div>}
+              {contactVerified && messages.length === 1 && <div className="space-y-2 pt-1">{SUGGESTIONS.map((suggestion) => <button key={suggestion} onClick={() => sendMessage(suggestion)} className="block w-full rounded-full border border-[#DCD9CF] bg-white px-3 py-2.5 text-left text-[11px] font-medium text-[#385147] transition hover:border-[#B99A5C] hover:bg-[#F5F1E8]">{suggestion}</button>)}</div>}
               <div ref={bottomRef} />
             </div>
             <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="border-t border-[#E6E3DA] bg-white p-3">
