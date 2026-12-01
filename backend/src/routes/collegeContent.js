@@ -19,6 +19,7 @@ for (const resource of resources) {
     try {
       const filter = { ...publicFilter };
       if (path === "facilities" && req.query.collegeCode) filter.collegeCode = String(req.query.collegeCode).toUpperCase();
+      if (path === "facilities" && req.query.department) filter.department = String(req.query.department).slice(0, 100);
       if (path === "faculty" && req.query.department) filter.department = String(req.query.department);
       if (path === "placements" && req.query.department) filter.department = String(req.query.department);
       res.json({ items: await Model.find(filter).sort(sort).limit(200).lean() });
