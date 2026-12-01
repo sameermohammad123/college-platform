@@ -11,7 +11,7 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 const router = Router();
 router.use(requireAuth);
 
-router.get("/dashboard", async (req, res, next) => {
+router.get("/dashboard", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
     const [departments, events, enquiries, newEnquiries, notices, chatConversations] = await Promise.all([
       Department.countDocuments(),
@@ -25,7 +25,7 @@ router.get("/dashboard", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.get("/departments", async (req, res, next) => {
+router.get("/departments", requireRole("super_admin", "editor"), async (req, res, next) => {
   try { res.json({ items: await Department.find().sort({ order: 1, name: 1 }) }); }
   catch (error) { next(error); }
 });
@@ -48,7 +48,7 @@ router.delete("/departments/:id", requireRole("super_admin"), async (req, res, n
   } catch (error) { next(error); }
 });
 
-router.get("/events", async (req, res, next) => {
+router.get("/events", requireRole("super_admin", "editor"), async (req, res, next) => {
   try { res.json({ items: await Event.find().sort({ createdAt: -1 }) }); }
   catch (error) { next(error); }
 });
@@ -71,7 +71,7 @@ router.delete("/events/:id", requireRole("super_admin"), async (req, res, next) 
   } catch (error) { next(error); }
 });
 
-router.get("/notices", async (req, res, next) => {
+router.get("/notices", requireRole("super_admin", "editor"), async (req, res, next) => {
   try { res.json({ items: await Notice.find().sort({ date: -1 }) }); }
   catch (error) { next(error); }
 });
@@ -146,17 +146,23 @@ router.post("/assistant-staff", requireRole("super_admin"), async (req, res, nex
     }
     if (await Admin.exists({ email })) return res.status(409).json({ message: "An admin or staff account already uses this email." });
     const passwordHash = await bcrypt.hash(password, 12);
-    const item = await Admin.create({ name, email, passwordHash, role: "editor" });
+    const item = await Admin.create({ name, email, passwordHash, role: "admissions_staff" });
     res.status(201).json({ item: { _id: item._id, name: item.name, email: item.email, role: item.role } });
   } catch (error) { next(error); }
 });
 
-router.get("/assistant-conversations", requireRole("super_admin", "editor"), async (req, res, next) => {
+router.get("/assistant-conversations", requireRole("super_admin", "editor", "admissions_staff"), async (req, res, next) => {
   try {
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
-    const filter = {};
-    if (req.query.channel) filter.channel = String(req.query.channel).slice(0, 30);
+    const filter = req.admin.role === "admissions_staff" ? { channel: "admissions" } : {};
+    if (req.query.channel) {
+      const requestedChannel = String(req.query.channel).slice(0, 30);
+      if (req.admin.role === "admissions_staff" && requestedChannel !== "admissions") {
+        return res.status(403).json({ message: "Admissions staff can only access admissions conversations." });
+      }
+      filter.channel = requestedChannel;
+    }
     if (["new", "in_progress", "resolved"].includes(req.query.status)) filter.status = req.query.status;
     if (req.query.assignedTo === "unassigned") filter.assignedTo = null;
     else if (req.query.assignedTo) filter.assignedTo = req.query.assignedTo;
@@ -179,7 +185,7 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor"), asy
 });
 
 
-router.post("/assistant-conversations/:id/messages", requireRole("super_admin", "editor"), async (req, res, next) => {
+router.post("/assistant-conversations/:id/messages", requireRole("super_admin", "editor", "admissions_staff"), async (req, res, next) => {
   try {
     const content = String(req.body?.message || "").trim().slice(0, 2000);
     if (!content) return res.status(400).json({ message: "Please enter a reply." });
@@ -196,11 +202,14 @@ router.post("/assistant-conversations/:id/messages", requireRole("super_admin", 
   } catch (error) { next(error); }
 });
 
-router.patch("/assistant-conversations/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
+router.patch("/assistant-conversations/:id", requireRole("super_admin", "editor", "admissions_staff"), async (req, res, next) => {
   try {
     const status = req.body?.status;
     if (!["new", "in_progress", "resolved"].includes(status)) return res.status(400).json({ message: "Choose a valid conversation status." });
     const update = { status };
+    if (req.admin.role === "admissions_staff" && Object.prototype.hasOwnProperty.call(req.body || {}, "assignedTo")) {
+      return res.status(403).json({ message: "Admissions staff cannot reassign conversations." });
+    }
     if (Object.prototype.hasOwnProperty.call(req.body || {}, "assignedTo")) {
       const assignedTo = req.body.assignedTo || null;
       if (assignedTo && !await Admin.exists({ _id: assignedTo, active: true })) return res.status(400).json({ message: "Choose an active staff member." });
