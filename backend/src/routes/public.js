@@ -84,6 +84,7 @@ router.post("/enquiries", async (req, res, next) => {
 
 
 router.get("/assistant-conversations/:sessionId", async (req, res, next) => {
+  res.set("Cache-Control", "no-store");
   try {
     const sessionId = String(req.params.sessionId || "").trim();
     if (!/^[A-Za-z0-9_-]{16,100}$/.test(sessionId)) {
@@ -93,7 +94,6 @@ router.get("/assistant-conversations/:sessionId", async (req, res, next) => {
       .select("messages status lastMessageAt")
       .lean();
     if (!item) return res.json({ messages: [], status: "new" });
-    res.set("Cache-Control", "no-store");
     res.json({ messages: item.messages || [], status: item.status || "new", lastMessageAt: item.lastMessageAt });
   } catch (error) { next(error); }
 });
