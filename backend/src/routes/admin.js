@@ -144,15 +144,7 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor"), asy
     else if (req.query.assignedTo) filter.assignedTo = req.query.assignedTo;
     const search = String(req.query.search || "").trim().slice(0, 100);
     if (search) {
-      const safe = search.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-      filter.$or = [
-        { "visitor.name": { $regex: safe, $options: "i" } },
-        { "visitor.email": { $regex: safe, $options: "i" } },
-        { "visitor.phone": { $regex: safe, $options: "i" } },
-        { "messages.content": { $regex: safe, $options: "i" } }
-      ];
-    }
-    const total = await ChatConversation.countDocuments(filter);");
+      const safe = [...search].map((char) => ".^$*+?()[]{}|\\\\".includes(char) ? "\\\\" + char : char).join("");
       filter.$or = [
         { "visitor.name": { $regex: safe, $options: "i" } },
         { "visitor.email": { $regex: safe, $options: "i" } },
