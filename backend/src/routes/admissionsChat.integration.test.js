@@ -221,10 +221,10 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const adminStudentList = await fetch(`${base}/admin/students`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(adminStudentList.status, 200);
     assert.ok((await adminStudentList.json()).items.some(item => item._id === studentUser._id.toString()));
-    const studentUpdate = await fetch(`${base}/admin/students/${studentUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ semester: "M.Tech II-I", attendance: 92, results: [{ subject: "Quantum Computing", grade: "A" }], hallTicketUrl: "/uploads/ci-hall-ticket.pdf" }) });
+    const studentUpdate = await fetch(`${base}/admin/students/${studentUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ semester: "M.Tech II-I", attendance: [{ subject: "Quantum Computing", percentage: 92 }], results: [{ subject: "Quantum Computing", grade: "A" }], hallTicketUrl: "/uploads/ci-hall-ticket.pdf" }) });
     assert.equal(studentUpdate.status, 200);
     const updatedStudent = (await studentUpdate.json()).item;
-    assert.equal(updatedStudent.attendance, 92);
+    assert.equal(updatedStudent.attendance[0].percentage, 92);
     assert.equal(updatedStudent.semester, "M.Tech II-I");
     assert.equal(updatedStudent.hallTicketUrl, "/uploads/ci-hall-ticket.pdf");
 
