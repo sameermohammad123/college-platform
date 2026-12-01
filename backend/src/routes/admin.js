@@ -141,7 +141,7 @@ router.post("/assistant-staff", requireRole("super_admin"), async (req, res, nex
     const name = String(req.body?.name || "").trim().slice(0, 120);
     const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 160);
     const password = String(req.body?.password || "");
-    if (!name || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[A-Za-z]{2,}$/.test(email) || password.length < 10) {
+    if (!name || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/.test(email) || password.length < 10) {
       return res.status(400).json({ message: "Enter a name, valid email and password with at least 10 characters." });
     }
     if (await Admin.exists({ email })) return res.status(409).json({ message: "An admin or staff account already uses this email." });
