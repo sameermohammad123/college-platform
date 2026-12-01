@@ -22,12 +22,15 @@ const SUGGESTIONS = [
 
 export default function FloatingActions() {
   const [view, setView] = useState(null);
-  const [messages, setMessages] = useState([HELLO]);
+  const [aiMessages, setAiMessages] = useState([HELLO]);
+  const [liveMessages, setLiveMessages] = useState([{ role: "assistant", content: "You are now connected to JITS Admissions Live Chat. Send your admission-related question and our team will reply here." }]);
+  const messages = view === "live-chat" ? liveMessages : aiMessages;
+  const setMessages = view === "live-chat" ? setLiveMessages : setAiMessages;
   const [sessionId, setSessionId] = useState("");
   const [visitorDetails, setVisitorDetails] = useState({ name: "", email: "", phone: "" });
   const [draft, setDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
-  const [chatMode, setChatMode] = useState("assistant");
+  
   const [chatError, setChatError] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", course: "CSE", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -46,13 +49,13 @@ export default function FloatingActions() {
   }, []);
 
   useEffect(() => {
-    if (view !== "assistant" || !sessionId) return;
+    if (view !== "live-chat" || !sessionId) return;
     let active = true;
     const syncThread = async () => {
       try {
         const result = await apiRequest(`/public/assistant-conversations/${encodeURIComponent(sessionId)}`);
         if (active && Array.isArray(result.messages) && result.messages.length) {
-          setMessages([HELLO, ...result.messages.map(({ role, content }) => ({ role: role === "staff" ? "staff" : role, content }))]);
+          setLiveMessages([{ role: "assistant", content: "You are now connected to JITS Admissions Live Chat. Send your admission-related question and our team will reply here." }, ...result.messages.map(({ role, content }) => ({ role: role === "staff" ? "staff" : role, content }))]);
         }
       } catch {}
     };
@@ -76,13 +79,13 @@ export default function FloatingActions() {
     setChatError("");
     setChatLoading(true);
     try {
-      if (chatMode === "staff") {
+      if (view === "live-chat") {
         await apiRequest(`/public/assistant-conversations/${encodeURIComponent(activeSessionId)}/messages`, {
           method: "POST",
           body: JSON.stringify({ message: question, visitor: visitorDetails })
         });
         const result = await apiRequest(`/public/assistant-conversations/${encodeURIComponent(activeSessionId)}`);
-        setMessages([HELLO, ...(result.messages || []).map(({ role, content }) => ({ role: role === "staff" ? "staff" : role, content }))]);
+        setLiveMessages([{ role: "assistant", content: "You are now connected to JITS Admissions Live Chat. Our team will reply here." }, ...(result.messages || []).map(({ role, content }) => ({ role: role === "staff" ? "staff" : role, content }))]);
         return;
       }
       const result = await apiRequest("/public/assistant", {
@@ -94,7 +97,7 @@ export default function FloatingActions() {
           history: messages.slice(-8).map(({ role, content }) => ({ role, content }))
         })
       });
-      setMessages((current) => [...current, { role: "assistant", content: result.answer }]);
+      setAiMessages((current) => [...current, { role: "assistant", content: result.answer }]);
     } catch (error) {
       setChatError(error.message || "Unable to reach the assistant. Please try again.");
     } finally {
@@ -142,10 +145,10 @@ export default function FloatingActions() {
             <div className="mt-2 grid gap-1">
               <button onClick={() => setView("assistant")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#15372E] text-[#D7B875]"><Bot className="h-5 w-5" /></span>
-                <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">JITS Smart Assistant</strong><small className="text-xs text-[#748078]">Ask about courses, admissions & campus</small></span>
+                <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">JITS Smart Assistant</strong><small className="text-xs text-[#748078]">Basic JITS information and website help</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
               </button>
-              <button onClick={() => { setChatMode("staff"); setView("assistant"); }} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
+              <button onClick={() => setView("live-chat")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#15372E] text-[#D7B875]"><MessageSquare className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Live Admissions Chat</strong><small className="text-xs text-[#748078]">Message the admissions team directly</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
@@ -174,23 +177,22 @@ export default function FloatingActions() {
           </div>
         )}
 
-        {view === "assistant" && (
-          <section className="flex h-[min(620px,calc(100vh-112px))] w-[min(390px,calc(100vw-28px))] flex-col overflow-hidden rounded-[26px] border border-[#D9D7CE] bg-[#FBFAF7] shadow-[0_24px_80px_rgba(15,35,29,.25)] animate-in fade-in slide-in-from-bottom-3 duration-200" aria-label="JITS Smart Assistant">
+        {(view === "assistant" || view === "live-chat") && (
+          <section className="flex h-[min(620px,calc(100vh-112px))] w-[min(390px,calc(100vw-28px))] flex-col overflow-hidden rounded-[26px] border border-[#D9D7CE] bg-[#FBFAF7] shadow-[0_24px_80px_rgba(15,35,29,.25)] animate-in fade-in slide-in-from-bottom-3 duration-200" aria-label={view === "live-chat" ? "JITS Admissions Live Chat" : "JITS Smart Assistant"}>
             <header className="flex items-center gap-3 bg-[#15372E] px-4 py-4 text-white">
               <button onClick={() => setView("menu")} aria-label="Back to support menu" className="rounded-full p-1.5 text-white/80 hover:bg-white/10"><ChevronLeft className="h-5 w-5" /></button>
               <div className="grid h-10 w-10 place-items-center rounded-2xl border border-[#D7B875]/40 bg-white/10 text-[#D7B875]"><Bot className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold">{chatMode === "staff" ? "Admissions Live Chat" : "JITS Smart Assistant"}</h3>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/65"><span className="h-1.5 w-1.5 rounded-full bg-[#8CC49A]" /> {chatMode === "staff" ? "Send a message to the admissions team" : "Website support"}</p>
+                <h3 className="text-sm font-semibold">{view === "live-chat" ? "Admissions Live Chat" : "JITS Smart Assistant"}</h3>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/65"><span className="h-1.5 w-1.5 rounded-full bg-[#8CC49A]" /> {view === "live-chat" ? "Admissions team support" : "Automated basic information"}</p>
               </div>
-              <button onClick={() => setChatMode(chatMode === "assistant" ? "staff" : "assistant")} className="rounded-full border border-white/20 px-2.5 py-2 text-[10px] font-semibold text-[#E7C987] hover:bg-white/10">{chatMode === "staff" ? "AI help" : "Chat with staff"}</button>
-              <button onClick={() => setMessages([HELLO])} title="Start a new conversation" className="rounded-full p-2 text-white/75 hover:bg-white/10"><RotateCcw className="h-4 w-4" /></button>
+              <button onClick={() => setMessages(view === "live-chat" ? [{ role: "assistant", content: "Start a new message to the JITS admissions team." }] : [HELLO])} title="Start a new conversation" className="rounded-full p-2 text-white/75 hover:bg-white/10"><RotateCcw className="h-4 w-4" /></button>
               <button onClick={closePanel} aria-label="Close assistant" className="rounded-full p-2 text-white/75 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </header>
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
               <div className="rounded-2xl border border-[#E9E4D8] bg-white p-3 text-[11px] leading-5 text-[#68756D]">
                 <div className="mb-1 flex items-center gap-2 font-semibold text-[#A17D3F]"><Building2 className="h-3.5 w-3.5" /> Official JITS website guide</div>
-                I can help with information published on this website. Please verify fees, eligibility and deadlines with the college office.
+                {view === "live-chat" ? "This is a direct chat with the JITS admissions team. Ask about admissions, fees, eligibility, courses or seats." : "I answer basic JITS and website questions. For course-specific doubts, admission guidance, fees, eligibility or scholarships, please open Live Admissions Chat."}
               </div>
               {messages.map((item, index) => (
                 <div key={index} className={item.role === "user" ? "flex justify-end" : "flex justify-start"}>
@@ -215,10 +217,10 @@ export default function FloatingActions() {
                 <p className="mt-1 text-[9px] text-[#929A92]">Only shared with the JITS team to respond to your question.</p>
               </details>
               <div className="flex items-center gap-2 rounded-full border border-[#DCD9CF] bg-[#FBFAF7] p-1.5 pl-4 focus-within:border-[#B99A5C]">
-                <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={chatMode === "staff" ? "Message admissions staff…" : "Ask your question…"} maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B]" />
+                <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={view === "live-chat" ? "Message admissions staff…" : "Ask a basic JITS question…"} maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B]" />
                 <button type="submit" disabled={!draft.trim() || chatLoading} aria-label="Send message" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#15372E] text-[#D7B875] transition hover:bg-[#244C3F] disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button>
               </div>
-              <p className="mt-2 text-center text-[9px] text-[#929A92]">{chatMode === "staff" ? "Your message is saved. Staff replies will appear here automatically." : "For official confirmation, contact the JITS campus office."}</p>
+              <p className="mt-2 text-center text-[9px] text-[#929A92]">{view === "live-chat" ? "Messages go directly to admissions staff. Replies refresh automatically." : "Need admission, course or fee details? Use Live Admissions Chat from the support menu."}</p>
             </form>
           </section>
         )}
