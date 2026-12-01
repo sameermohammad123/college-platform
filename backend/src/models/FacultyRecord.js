@@ -5,6 +5,6 @@ const schema=new mongoose.Schema({
  title:{type:String,required:true,trim:true,maxlength:180},
  details:{type:String,default:"",maxlength:5000},
  data:{type:mongoose.Schema.Types.Mixed,default:{}},
- status:{type:String,default:"pending"}
+ status:{type:String,enum:["pending","approved","rejected"],default:"pending"}
 },{timestamps:true});
 export default mongoose.model("FacultyRecord",schema);
