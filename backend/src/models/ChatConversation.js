@@ -18,6 +18,7 @@ const chatConversationSchema = new mongoose.Schema({
   },
   assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null, index: true },
   lastMessageAt: { type: Date, default: Date.now, index: true },
+  channel: { type: String, enum: ["admissions"], default: "admissions", index: true },
   source: { type: String, default: "website" }
 }, { timestamps: true });
 
