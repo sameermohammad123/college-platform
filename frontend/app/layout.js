@@ -6,7 +6,8 @@ import AdmissionsLiveChat from "../components/AdmissionsLiveChat";
 
 export const metadata = {
   title: "JITS | Jayamukhi Institute of Technological Sciences",
-  description: "Explore academics, campus life, faculty, placements, admissions and opportunities at Jayamukhi Institute of Technological Sciences (JITS)."
+  description: "Explore academics, campus life, faculty, placements, admissions and opportunities at Jayamukhi Institute of Technological Sciences (JITS).",
+  icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" }
 };
 
 export default function RootLayout({ children }) {
