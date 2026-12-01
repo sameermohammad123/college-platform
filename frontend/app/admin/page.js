@@ -21,6 +21,7 @@ export default function AdminPage() {
   const [staffDraft,setStaffDraft] = useState({name:"",email:"",password:""});
   const [staffSaving,setStaffSaving] = useState(false);
   const [isSuperAdmin,setIsSuperAdmin] = useState(false);
+  const [isAdmissionsStaff,setIsAdmissionsStaff] = useState(false);
   const [conversationMeta,setConversationMeta] = useState({ total: 0, page: 1, pages: 1, limit: 30 });
   const [enquiryMeta,setEnquiryMeta] = useState({ total: 0, page: 1, pages: 1, limit: 50 });
   const [enquirySearch,setEnquirySearch] = useState("");
@@ -33,8 +34,20 @@ export default function AdminPage() {
     const t = localStorage.getItem("jits_admin_token");
     if (!t) { router.replace("/admin/login"); return; }
     setToken(t);
-    try { setIsSuperAdmin(JSON.parse(localStorage.getItem("jits_admin_user") || "{}").role === "super_admin"); } catch {}
+    let role = "";
+    try {
+      role = JSON.parse(localStorage.getItem("jits_admin_user") || "{}").role || "";
+    } catch {}
+    setIsSuperAdmin(role === "super_admin");
+    setIsAdmissionsStaff(role === "admissions_staff");
     const headers = { Authorization:`Bearer ${t}` };
+    if (role === "admissions_staff") {
+      setTab("admissions-chat");
+      apiRequest("/admin/assistant-conversations?channel=admissions&page=1&limit=30",{headers})
+        .then(ch=>{setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});})
+        .catch(err=>{setError(err.message);if(err.message.includes("token")||err.message.includes("Authentication")){localStorage.removeItem("jits_admin_token");router.replace("/admin/login");}});
+      return;
+    }
     Promise.all([
       apiRequest("/admin/dashboard",{headers}),
       apiRequest("/admin/departments",{headers}),
@@ -48,6 +61,12 @@ export default function AdminPage() {
 
   async function refresh() {
     const headers={Authorization:`Bearer ${token}`};
+    if (isAdmissionsStaff) {
+      const ch=await apiRequest(`/admin/assistant-conversations?channel=admissions&page=${conversationMeta.page}&limit=30&search=${encodeURIComponent(chatSearch)}${chatStatusFilter!=="all"?`&status=${chatStatusFilter}`:""}`,{headers});
+      setConversations(ch.items||[]);
+      setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});
+      return;
+    }
     const [d,e,q,s,ch,staff]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?channel=admissions&page=${conversationMeta.page}&limit=30&search=${encodeURIComponent(chatSearch)}${chatStatusFilter!=="all"?`&status=${chatStatusFilter}`:""}`,{headers}),apiRequest("/admin/assistant-staff",{headers})]);
     setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setStats(s);setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});setAssistantStaff(staff.items||[]);
   }
@@ -86,7 +105,8 @@ export default function AdminPage() {
   async function removeAllEnquiries(){if(!enquiryMeta.total)return;if(!confirm(`Permanently delete all ${enquiryMeta.total} enquiries? This cannot be undone.`))return;setDeletingAll(true);try{await apiRequest("/admin/enquiries",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await loadEnquiryPage(1);const s=await apiRequest("/admin/dashboard",{headers:{Authorization:`Bearer ${token}`}});setStats(s);}catch(err){setError(err.message);}finally{setDeletingAll(false);}}
   function logout(){localStorage.removeItem("jits_admin_token");localStorage.removeItem("jits_admin_user");router.push("/admin/login");}
 
-  const tabs=[["overview","Overview",LayoutDashboard],["departments","Departments",BookOpen],["events","Events",CalendarDays],["enquiries","Enquiries",Inbox],["admissions-chat","Admissions Live Chat",MessageSquare]];
+  const allTabs=[["overview","Overview",LayoutDashboard],["departments","Departments",BookOpen],["events","Events",CalendarDays],["enquiries","Enquiries",Inbox],["admissions-chat","Admissions Live Chat",MessageSquare]];
+  const tabs=isAdmissionsStaff?allTabs.filter(([id])=>id==="admissions-chat"):allTabs;
   return <main className="min-h-screen bg-[#F1F2EC] pt-24"><div className="flex min-h-[calc(100vh-96px)]"><aside className="hidden w-64 shrink-0 bg-[#142D24] p-6 text-white md:block"><p className="eyebrow text-[#C7A66A]">JITS MANAGEMENT</p><p className="mt-2 text-xl">Admin Studio</p><nav className="mt-12 space-y-2">{tabs.map(([id,label,Icon])=><button onClick={()=>setTab(id)} key={id} className={`flex w-full items-center gap-3 px-3 py-3 text-left text-sm ${tab===id?"bg-white/15":"text-white/65 hover:bg-white/10"}`}><Icon size={16}/>{label}</button>)}</nav><button onClick={logout} className="mt-16 flex items-center gap-3 px-3 py-3 text-sm text-white/60"><LogOut size={16}/> Sign out</button></aside>
   <section className="min-w-0 flex-1 p-6 md:p-10"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="eyebrow text-[#8A7047]">JITS / CONTENT MANAGEMENT</p><h1 className="mt-3 text-4xl tracking-tight">{tabs.find(t=>t[0]===tab)?.[1]}</h1></div><button onClick={logout} className="flex items-center gap-2 border border-[#C9CEC5] px-4 py-3 text-xs md:hidden"><LogOut size={15}/> Sign out</button></div>
   <div className="mt-6 flex flex-wrap gap-2 md:hidden">{tabs.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`px-3 py-2 text-xs ${tab===id?"bg-forest text-white":"bg-white"}`}>{label}</button>)}</div>
@@ -152,7 +172,7 @@ export default function AdminPage() {
               <input required value={staffDraft.name} onChange={e=>setStaffDraft({...staffDraft,name:e.target.value})} placeholder="Staff full name" className="w-full rounded-lg border px-3 py-2 text-xs"/>
               <input required type="email" value={staffDraft.email} onChange={e=>setStaffDraft({...staffDraft,email:e.target.value})} placeholder="Work email" className="w-full rounded-lg border px-3 py-2 text-xs"/>
               <input required minLength={10} type="password" value={staffDraft.password} onChange={e=>setStaffDraft({...staffDraft,password:e.target.value})} placeholder="Temporary password (10+ characters)" className="w-full rounded-lg border px-3 py-2 text-xs"/>
-              <p className="text-[10px] leading-4 text-[#879188]">Creates an Editor login with access to the admin workspace and support inbox.</p>
+              <p className="text-[10px] leading-4 text-[#879188]">Creates an admissions-only login. Staff can view conversations, reply to visitors and update chat status.</p>
               <button disabled={staffSaving} className="w-full rounded-lg bg-[#17372D] px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{staffSaving?"Creating…":"Create staff account"}</button>
             </form>
           </details>}
@@ -176,8 +196,8 @@ export default function AdminPage() {
             </form>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E6DE] pt-3">
               <div className="flex flex-wrap gap-2"><label className="text-xs font-semibold text-[#53675B]">Status <select value={chat.status||"new"} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:e.target.value})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label>
-              <label className="text-xs font-semibold text-[#53675B]">Assign to <select value={chat.assignedTo?._id||chat.assignedTo||""} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:chat.status||"new",assignedTo:e.target.value||null})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 max-w-[190px] rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="">Unassigned</option>{assistantStaff.map(person=><option key={person._id} value={person._id}>{person.name} · {person.role}</option>)}</select></label></div>
-              <button type="button" onClick={async()=>{if(!confirm("Permanently delete this chat conversation?"))return;try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"><Trash2 size={14}/> Delete conversation</button>
+              {!isAdmissionsStaff&&<label className="text-xs font-semibold text-[#53675B]">Assign to <select value={chat.assignedTo?._id||chat.assignedTo||""} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:chat.status||"new",assignedTo:e.target.value||null})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 max-w-[190px] rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="">Unassigned</option>{assistantStaff.map(person=><option key={person._id} value={person._id}>{person.name} · {person.role}</option>)}</select></label>}</div>
+              {!isAdmissionsStaff&&<button type="button" onClick={async()=>{if(!confirm("Permanently delete this chat conversation?"))return;try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"><Trash2 size={14}/> Delete conversation</button>}
             </div>
           </div>
         </details>)}
