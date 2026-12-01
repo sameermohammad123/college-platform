@@ -15,9 +15,9 @@ const HELLO = {
 };
 
 const SUGGESTIONS = [
-  "What programmes can I explore?",
-  "How do I apply for admission?",
-  "How can I contact JITS?"
+  "Where is the JITS campus located?",
+  "How can I explore campus facilities?",
+  "Where can I find notices and events?"
 ];
 
 export default function FloatingActions() {
