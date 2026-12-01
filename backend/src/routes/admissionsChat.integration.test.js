@@ -232,6 +232,15 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     pendingFacultyUser = await PortalUser.create({ name: "CI Pending Faculty", email: `jits-pending-faculty-${Date.now()}@example.test`, mobile: "+919876543211", passwordHash: await bcrypt.hash("faculty-password-123", 4), role: "faculty", facultyApproval: "pending", active: false });
     const pendingFacultyLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingFacultyUser.email, password: "faculty-password-123", role: "faculty" }) });
     assert.equal(pendingFacultyLogin.status, 403, "pending faculty must not receive a portal token");
+    const facultyApplications = await fetch(`${base}/admin/faculty-applications`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(facultyApplications.status, 200);
+    assert.ok((await facultyApplications.json()).items.some(item => item._id === pendingFacultyUser._id.toString()));
+    const approveFacultyApplication = await fetch(`${base}/admin/faculty-applications/${pendingFacultyUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "approved" }) });
+    assert.equal(approveFacultyApplication.status, 200);
+    assert.equal((await PortalUser.findById(pendingFacultyUser._id)).active, true);
+    const approvedFacultyLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingFacultyUser.email, password: "faculty-password-123", role: "faculty" }) });
+    assert.equal(approvedFacultyLogin.status, 200, "approved faculty should be able to sign in");
+
 
     facultyUser = await PortalUser.create({ name: "CI Faculty", email: `jits-faculty-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("test-password-123", 4), role: "faculty", facultyApproval: "approved", active: true });
     const facultyRecord = await FacultyRecord.create({ faculty: facultyUser._id, module: "research", title: "CI Research Submission", details: "Pending admin review", data: { researchType: "Conference paper" }, status: "pending" });
