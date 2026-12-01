@@ -194,11 +194,14 @@ router.post("/assistant-conversations/:id/messages", requireRole("super_admin", 
     if (req.admin.role === "admissions_staff" && conversation.channel !== "admissions") {
       return res.status(403).json({ message: "Admissions staff can only reply to admissions conversations." });
     }
-    conversation.messages.push({ role: "staff", senderName: req.admin.name, content });
-    conversation.lastMessageAt = new Date();
-    conversation.status = "in_progress";
-    const item = await conversation.save();
-    await item.populate("assignedTo", "name email role");
+    const item = await ChatConversation.findOneAndUpdate(
+      { _id: conversation._id, channel: "admissions" },
+      {
+        $push: { messages: { $each: [{ role: "staff", senderName: req.admin.name, content }], $slice: -100 } },
+        $set: { lastMessageAt: new Date(), status: "in_progress" }
+      },
+      { new: true, runValidators: true }
+    ).populate("assignedTo", "name email role");
     res.status(201).json({ item });
   } catch (error) { next(error); }
 });
