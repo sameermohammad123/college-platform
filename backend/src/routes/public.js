@@ -85,17 +85,26 @@ router.post("/enquiries", async (req, res, next) => {
 
 router.get("/assistant-conversations/:sessionId", async (req, res, next) => {
   try {
-    const sessionId = String(req.params.sessionId || "").slice(0, 100);
-    const item = await ChatConversation.findOne({ sessionId }).select("messages status lastMessageAt").lean();
+    const sessionId = String(req.params.sessionId || "").trim();
+    if (!/^[A-Za-z0-9_-]{16,100}$/.test(sessionId)) {
+      return res.status(400).json({ message: "Invalid chat session. Please refresh the page and start again." });
+    }
+    const item = await ChatConversation.findOne({ sessionId, channel: "admissions" })
+      .select("messages status lastMessageAt")
+      .lean();
     if (!item) return res.json({ messages: [], status: "new" });
+    res.set("Cache-Control", "no-store");
     res.json({ messages: item.messages || [], status: item.status || "new", lastMessageAt: item.lastMessageAt });
   } catch (error) { next(error); }
 });
 
 router.post("/assistant-conversations/:sessionId/messages", async (req, res, next) => {
   try {
-    const sessionId = String(req.params.sessionId || "").trim().slice(0, 100);
+    const sessionId = String(req.params.sessionId || "").trim();
     const content = String(req.body?.message || "").trim().slice(0, 2000);
+    if (!/^[A-Za-z0-9_-]{16,100}$/.test(sessionId)) {
+      return res.status(400).json({ message: "Invalid chat session. Please refresh the page and start again." });
+    }
     const visitor = {
       name: String(req.body?.visitor?.name || "").trim().slice(0, 120),
       email: String(req.body?.visitor?.email || "").trim().toLowerCase().slice(0, 160),
@@ -108,7 +117,7 @@ router.post("/assistant-conversations/:sessionId/messages", async (req, res, nex
     const item = await ChatConversation.findOneAndUpdate(
       { sessionId },
       {
-        $push: { messages: { role: "user", content } },
+        $push: { messages: { $each: [{ role: "user", content }], $slice: -100 } },
         $set: { channel: "admissions", source: "website", lastMessageAt: new Date(), ...(visitor.name || visitor.email || visitor.phone ? { visitor } : {}) },
         $setOnInsert: { status: "new" }
       },
