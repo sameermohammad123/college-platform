@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 
 const chatMessageSchema = new mongoose.Schema({
-  role: { type: String, enum: ["user", "assistant"], required: true },
+  role: { type: String, enum: ["user", "assistant", "staff"], required: true },
   content: { type: String, required: true, maxlength: 2000 },
+  senderName: { type: String, trim: true, maxlength: 120, default: "" },
   createdAt: { type: Date, default: Date.now }
 }, { _id: false });
 
