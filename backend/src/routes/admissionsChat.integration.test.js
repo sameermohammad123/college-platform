@@ -8,12 +8,14 @@ import Admin from "../models/Admin.js";
 import ChatConversation from "../models/ChatConversation.js";
 import Department from "../models/Department.js";
 import Enquiry from "../models/Enquiry.js";
+import Facility from "../models/Facility.js";
 import PortalUser from "../models/PortalUser.js";
 import FacultyRecord from "../models/FacultyRecord.js";
 import publicRoutes from "../routes/public.js";
 import adminRoutes from "../routes/admin.js";
 import portalRoutes from "../routes/portal.js";
 import authRoutes from "../routes/auth.js";
+import collegeContentRoutes from "../routes/collegeContent.js";
 
 test("visitor message reaches admissions staff and staff reply returns to visitor", {
   skip: !process.env.MONGODB_URI && "MONGODB_URI is not configured; MongoDB integration test is run in CI"
@@ -27,6 +29,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   app.use("/api/admin", portalRoutes);
   app.use("/api/portal", portalRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/api", collegeContentRoutes);
   const server = await new Promise(resolve => {
     const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
   });
@@ -40,6 +43,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const testSlug = `ci-test-department-${Date.now()}`;
   const enquiryMarker = `JITSCRM${Date.now()}`;
   const enquiryEmails = [`${enquiryMarker.toLowerCase()}-new@example.test`, `${enquiryMarker.toLowerCase()}-closed@example.test`];
+  const facilityName = `CI CSE Laboratory ${Date.now()}`;
 
   try {
     await ChatConversation.deleteMany({ sessionId });
@@ -122,6 +126,19 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const crmRegexSafe = await fetch(`${base}/admin/enquiries?search=%5B&status=all`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(crmRegexSafe.status, 200, "search input containing regex metacharacters must be treated literally");
 
+    const createdFacilityResponse = await fetch(`${base}/admin/facilities`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: facilityName, category: "Laboratory", department: "CSE", description: "Integration test facility", active: true }) });
+    assert.equal(createdFacilityResponse.status, 201);
+    const createdFacility = (await createdFacilityResponse.json()).item;
+    const publicFacilityResponse = await fetch(`${base}/public/facilities?department=CSE`);
+    assert.equal(publicFacilityResponse.status, 200);
+    assert.ok((await publicFacilityResponse.json()).items.some(item => item._id === createdFacility._id));
+    const updatedFacilityResponse = await fetch(`${base}/admin/facilities/${createdFacility._id}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ description: "Updated CSE lab description" }) });
+    assert.equal(updatedFacilityResponse.status, 200);
+    assert.equal((await updatedFacilityResponse.json()).item.description, "Updated CSE lab description");
+    const deletedFacilityResponse = await fetch(`${base}/admin/facilities/${createdFacility._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(deletedFacilityResponse.status, 200);
+    assert.equal(await Facility.exists({ _id: createdFacility._id }), null);
+
     studentUser = await PortalUser.create({ name: "CI Student", email: `jits-student-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("student-password-123", 4), role: "student", rollNumber: "CI-STUDENT-001", active: true });
     const studentLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentUser.email, password: "student-password-123", role: "student" }) });
     assert.equal(studentLogin.status, 200, "active student should be able to sign in");
@@ -152,6 +169,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     await ChatConversation.deleteMany({ sessionId });
     await Department.deleteMany({ slug: testSlug });
     await Enquiry.deleteMany({ email: { $in: enquiryEmails } });
+    await Facility.deleteMany({ name: facilityName });
     if (facultyUser) { await FacultyRecord.deleteMany({ faculty: facultyUser._id }); await PortalUser.deleteOne({ _id: facultyUser._id }); }
     if (studentUser) await PortalUser.deleteOne({ _id: studentUser._id });
     if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
