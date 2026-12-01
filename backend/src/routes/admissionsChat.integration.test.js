@@ -24,6 +24,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   app.use("/api/auth", authRoutes);
   app.use("/api/public", publicRoutes);
   app.use("/api/admin", portalRoutes);
+  app.use("/api/portal", portalRoutes);
   app.use("/api/admin", adminRoutes);
   const server = await new Promise(resolve => {
     const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
@@ -120,6 +121,10 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const approveRecord = await fetch(`${base}/admin/faculty-records/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "approved" }) });
     assert.equal(approveRecord.status, 200);
     assert.equal((await FacultyRecord.findById(facultyRecord._id)).status, "approved");
+    const facultyToken = jwt.sign({ sub: facultyUser._id.toString(), role: "faculty", kind: "portal" }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    const editedRecord = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Updated CI Research Submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
+    assert.equal(editedRecord.status, 200);
+    assert.equal((await FacultyRecord.findById(facultyRecord._id)).status, "pending", "editing an approved record must return it to pending review");
   } finally {
     await ChatConversation.deleteMany({ sessionId });
     await Department.deleteMany({ slug: testSlug });
