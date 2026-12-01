@@ -135,6 +135,11 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
 
 
 
+  const q = message.toLowerCase();
+  if (/fee|tuition|scholarship|payment|admission|apply|application|seat|eligib|cut.?off|course|branch|department|program|programme|b.?tech|m.?tech|mba|jcpn|jips|hostel|transport/.test(q)) {
+    return res.json({ answer: "That needs an official answer from our admissions team. Please close this assistant and choose Live Admissions Chat. They can help with courses, admission process, eligibility, fees, scholarships and seat availability.", mode: "handoff" });
+  }
+
   if (process.env.OPENAI_API_KEY) {
     try {
       const input = [
@@ -175,10 +180,6 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
     }
   }
 
-  const q = message.toLowerCase();
-  if (/fee|tuition|scholarship|payment|admission|apply|application|seat|eligib|cut.?off|course|branch|department|program|programme|b.?tech|m.?tech|mba|jcpn|jips|hostel|transport/.test(q)) {
-    return res.json({ answer: "That needs an official answer from our admissions team. Please close this assistant and choose Live Admissions Chat. They can help with courses, admission process, eligibility, fees, scholarships and seat availability.", mode: "handoff" });
-  }
   let answer = "I can help with general JITS website information. For exact fees, eligibility, deadlines or other official details, please submit a Quick Enquiry or call +91 8718-223456 so the college team can confirm.";
   if (/hello|hi|hey|good morning|good evening/.test(q)) answer = "Hello! Welcome to JITS. I can guide you through academics, faculty, placements, campus life and admission enquiries. What would you like to know?";
   else if (/placement|company|package|recruit/.test(q)) answer = "Visit the Placements section for the placement highlights published on the JITS website. For the latest verified company, package and drive information, please contact the college team.";
