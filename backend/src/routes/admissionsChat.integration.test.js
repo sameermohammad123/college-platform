@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Admin from "../models/Admin.js";
 import ChatConversation from "../models/ChatConversation.js";
+import Department from "../models/Department.js";
 import publicRoutes from "../routes/public.js";
 import adminRoutes from "../routes/admin.js";
 
@@ -24,6 +25,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const sessionId = `jits_test_${Date.now()}_abcdef123456`;
   let admin;
+  let superAdmin;
+  const testSlug = `ci-test-department-${Date.now()}`;
 
   try {
     await ChatConversation.deleteMany({ sessionId });
@@ -35,6 +38,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
       active: true
     });
     const token = jwt.sign({ sub: admin._id.toString(), role: admin.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    superAdmin = await Admin.create({ name: "JITS Test Super Admin", email: `jits-super-test-${Date.now()}@example.test`, passwordHash: await bcrypt.hash("test-password-123", 4), role: "super_admin", active: true });
+    const adminToken = jwt.sign({ sub: superAdmin._id.toString(), role: superAdmin.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
     const visitor = { name: "Test Visitor", email: "visitor@example.com", phone: "+91 98765 43210" };
 
     const sent = await fetch(`${base}/public/assistant-conversations/${sessionId}/messages`, {
@@ -70,9 +75,24 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(visitorData.messages.length, 2);
     assert.equal(visitorData.messages[1].role, "staff");
     assert.equal(visitorData.messages[1].content, "Hello, our admissions team can help you.");
+
+    const createdDepartment = await fetch(`${base}/admin/departments`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Test Department", slug: testSlug, shortName: "CIT", description: "Temporary CRUD integration record" }) });
+    assert.equal(createdDepartment.status, 201);
+    const createdData = await createdDepartment.json();
+    const departmentId = createdData.item._id;
+    const updatedDepartment = await fetch(`${base}/admin/departments/${departmentId}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ description: "Updated by MongoDB integration test" }) });
+    assert.equal(updatedDepartment.status, 200);
+    assert.equal((await updatedDepartment.json()).item.description, "Updated by MongoDB integration test");
+    const departmentList = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.ok((await departmentList.json()).items.some(item => item.slug === testSlug));
+    const deletedDepartment = await fetch(`${base}/admin/departments/${departmentId}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(deletedDepartment.status, 200);
+    assert.equal(await Department.exists({ _id: departmentId }), null);
   } finally {
     await ChatConversation.deleteMany({ sessionId });
+    await Department.deleteMany({ slug: testSlug });
     if (admin) await Admin.deleteOne({ _id: admin._id });
+    if (superAdmin) await Admin.deleteOne({ _id: superAdmin._id });
     await new Promise(resolve => server.close(resolve));
     await mongoose.disconnect();
   }
