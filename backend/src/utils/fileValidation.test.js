@@ -7,8 +7,8 @@ import { validateUploadedFile } from "./fileValidation.js";
 
 async function runValidator({ bytes, originalname, mimetype }) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "jits-upload-test-"));
-  const filePath = path.join(directory, originalname);
-  if (bytes) await fs.writeFile(filePath, bytes);
+  const filePath = bytes ? path.join(directory, originalname) : null;
+  if (filePath) await fs.writeFile(filePath, bytes);
   let status = 200;
   let body = null;
   let nextError = null;
@@ -16,7 +16,7 @@ async function runValidator({ bytes, originalname, mimetype }) {
   const req = bytes ? { file: { path: filePath, originalname, mimetype } } : {};
   const res = { status(code) { status = code; return this; }, json(value) { body = value; return this; } };
   await validateUploadedFile(req, res, (error) => { nextCalled = true; nextError = error || null; });
-  const exists = await fs.access(filePath).then(() => true).catch(() => false);
+  const exists = filePath ? await fs.access(filePath).then(() => true).catch(() => false) : false;
   await fs.rm(directory, { recursive: true, force: true });
   return { status, body, nextCalled, nextError, exists, req };
 }
