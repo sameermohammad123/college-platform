@@ -16,6 +16,8 @@ export default function AdminPage() {
   const [assistantStaff,setAssistantStaff] = useState([]);
   const [chatSearch,setChatSearch] = useState("");
   const [chatStatusFilter,setChatStatusFilter] = useState("all");
+  const [staffDraft,setStaffDraft] = useState({name:"",email:"",password:""});
+  const [staffSaving,setStaffSaving] = useState(false);
   const [conversationMeta,setConversationMeta] = useState({ total: 0, page: 1, pages: 1, limit: 30 });
   const [enquiryMeta,setEnquiryMeta] = useState({ total: 0, page: 1, pages: 1, limit: 50 });
   const [enquirySearch,setEnquirySearch] = useState("");
@@ -51,6 +53,7 @@ export default function AdminPage() {
   async function removeEvent(id){if(!confirm("Delete this event?"))return;try{await apiRequest(`/admin/events/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}
   async function updateEnquiry(id,status){try{await apiRequest(`/admin/enquiries/${id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status})});await refresh();}catch(err){setError(err.message);}}
   async function loadEnquiryPage(page){try{const result=await apiRequest(`/admin/enquiries?page=${page}&limit=50`,{headers:{Authorization:`Bearer ${token}`}});setEnquiries(result.items);setEnquiryMeta({total:result.total??result.items.length,page:result.page??page,pages:result.pages??1,limit:result.limit??50});}catch(err){setError(err.message);}}
+  async function createSupportStaff(e){e.preventDefault();setStaffSaving(true);setError("");try{await apiRequest("/admin/assistant-staff",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(staffDraft)});setStaffDraft({name:"",email:"",password:""});await refresh();}catch(err){setError(err.message);}finally{setStaffSaving(false);}}
   async function loadChatPage(page=1,search=chatSearch,status=chatStatusFilter){try{const params=new URLSearchParams({page:String(page),limit:"30"});if(search.trim())params.set("search",search.trim());if(status!=="all")params.set("status",status);const result=await apiRequest(`/admin/assistant-conversations?${params.toString()}`,{headers:{Authorization:`Bearer ${token}`}});setConversations(result.items||[]);setConversationMeta({total:result.total??0,page:result.page??page,pages:result.pages??1,limit:result.limit??30});}catch(err){setError(err.message);}}
   async function removeEnquiry(id){if(!confirm("Delete this enquiry permanently?"))return;try{await apiRequest(`/admin/enquiries/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});if(enquiries.length===1&&enquiryMeta.page>1)await loadEnquiryPage(enquiryMeta.page-1);else await refresh();}catch(err){setError(err.message);}}
   async function removeAllEnquiries(){if(!enquiryMeta.total)return;if(!confirm(`Permanently delete all ${enquiryMeta.total} enquiries? This cannot be undone.`))return;setDeletingAll(true);try{await apiRequest("/admin/enquiries",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await loadEnquiryPage(1);const s=await apiRequest("/admin/dashboard",{headers:{Authorization:`Bearer ${token}`}});setStats(s);}catch(err){setError(err.message);}finally{setDeletingAll(false);}}
@@ -114,6 +117,19 @@ export default function AdminPage() {
       <div className="flex flex-col gap-3 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
         <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Visitor messages, contact details and staff follow-up in one place.</p></div>
         <div className="flex flex-wrap gap-2">
+          <label className="flex min-w-[210px] items-center gap-2 rounded-xl border border-[#DDE2DA] px-3 py-2"><Search size={15}/><input value={chatSearch} onChange={e=>{setChatSearch(e.target.value);loadChatPage(1,e.target.value,chatStatusFilter);}} placeholder="Search chats or contact..." className="w-full text-xs outline-none"/></label>
+        <div className="flex flex-wrap gap-2">
+          <details className="relative">
+            <summary className="cursor-pointer rounded-xl border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D]">+ Add admissions staff</summary>
+            <form onSubmit={createSupportStaff} className="absolute right-0 z-20 mt-2 w-[min(320px,calc(100vw-40px))] space-y-2 rounded-xl border border-[#E5E7E1] bg-white p-4 shadow-xl">
+              <p className="text-sm font-semibold text-[#1C3028]">Create staff login</p>
+              <input required value={staffDraft.name} onChange={e=>setStaffDraft({...staffDraft,name:e.target.value})} placeholder="Staff full name" className="w-full rounded-lg border px-3 py-2 text-xs"/>
+              <input required type="email" value={staffDraft.email} onChange={e=>setStaffDraft({...staffDraft,email:e.target.value})} placeholder="Work email" className="w-full rounded-lg border px-3 py-2 text-xs"/>
+              <input required minLength={10} type="password" value={staffDraft.password} onChange={e=>setStaffDraft({...staffDraft,password:e.target.value})} placeholder="Temporary password (10+ characters)" className="w-full rounded-lg border px-3 py-2 text-xs"/>
+              <p className="text-[10px] leading-4 text-[#879188]">Creates an Editor login with access to the admin workspace and support inbox.</p>
+              <button disabled={staffSaving} className="w-full rounded-lg bg-[#17372D] px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{staffSaving?"Creating…":"Create staff account"}</button>
+            </form>
+          </details>
           <label className="flex min-w-[210px] items-center gap-2 rounded-xl border border-[#DDE2DA] px-3 py-2"><Search size={15}/><input value={chatSearch} onChange={e=>{setChatSearch(e.target.value);loadChatPage(1,e.target.value,chatStatusFilter);}} placeholder="Search chats or contact..." className="w-full text-xs outline-none"/></label>
           <select value={chatStatusFilter} onChange={e=>{setChatStatusFilter(e.target.value);loadChatPage(1,chatSearch,e.target.value);}} className="rounded-xl border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="all">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select>
         </div>
