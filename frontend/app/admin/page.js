@@ -117,8 +117,6 @@ export default function AdminPage() {
       <div className="flex flex-col gap-3 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
         <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Visitor messages, contact details and staff follow-up in one place.</p></div>
         <div className="flex flex-wrap gap-2">
-          <label className="flex min-w-[210px] items-center gap-2 rounded-xl border border-[#DDE2DA] px-3 py-2"><Search size={15}/><input value={chatSearch} onChange={e=>{setChatSearch(e.target.value);loadChatPage(1,e.target.value,chatStatusFilter);}} placeholder="Search chats or contact..." className="w-full text-xs outline-none"/></label>
-        <div className="flex flex-wrap gap-2">
           <details className="relative">
             <summary className="cursor-pointer rounded-xl border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D]">+ Add admissions staff</summary>
             <form onSubmit={createSupportStaff} className="absolute right-0 z-20 mt-2 w-[min(320px,calc(100vw-40px))] space-y-2 rounded-xl border border-[#E5E7E1] bg-white p-4 shadow-xl">
