@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "../../lib/api";
-import { LayoutDashboard, BookOpen, CalendarDays, Inbox, LogOut, Plus, Trash2, Settings2 } from "lucide-react";
+import { LayoutDashboard, BookOpen, CalendarDays, Inbox, LogOut, Plus, Trash2, Settings2, Search, ChevronDown, ChevronLeft, ChevronRight, Users, Clock3, CheckCircle2, X } from "lucide-react";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -12,6 +12,9 @@ export default function AdminPage() {
   const [departments,setDepartments] = useState([]);
   const [events,setEvents] = useState([]);
   const [enquiries,setEnquiries] = useState([]);
+  const [enquiryMeta,setEnquiryMeta] = useState({ total: 0, page: 1, pages: 1, limit: 50 });
+  const [enquirySearch,setEnquirySearch] = useState("");
+  const [deletingAll,setDeletingAll] = useState(false);
   const [error,setError] = useState("");
   const [draft,setDraft] = useState({name:"",slug:"",shortName:"",description:""});
   const [eventDraft,setEventDraft] = useState({title:"",slug:"",category:"Campus",summary:"",published:false});
@@ -25,21 +28,24 @@ export default function AdminPage() {
       apiRequest("/admin/dashboard",{headers}),
       apiRequest("/admin/departments",{headers}),
       apiRequest("/admin/events",{headers}),
-      apiRequest("/admin/enquiries",{headers})
-    ]).then(([s,d,e,q])=>{setStats(s);setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);})
+      apiRequest("/admin/enquiries?page=1&limit=50",{headers})
+    ]).then(([s,d,e,q])=>{setStats(s);setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});})
       .catch(err=>{setError(err.message);if(err.message.includes("token")||err.message.includes("Authentication")){localStorage.removeItem("jits_admin_token");router.replace("/admin/login");}});
   },[router]);
 
   async function refresh() {
     const headers={Authorization:`Bearer ${token}`};
-    const [d,e,q,s]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest("/admin/enquiries",{headers}),apiRequest("/admin/dashboard",{headers})]);
-    setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setStats(s);
+    const [d,e,q,s]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers})]);
+    setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setStats(s);
   }
   async function addDepartment(e){e.preventDefault();try{await apiRequest("/admin/departments",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(draft)});setDraft({name:"",slug:"",shortName:"",description:""});await refresh();}catch(err){setError(err.message);}}
   async function addEvent(e){e.preventDefault();try{await apiRequest("/admin/events",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(eventDraft)});setEventDraft({title:"",slug:"",category:"Campus",summary:"",published:false});await refresh();}catch(err){setError(err.message);}}
   async function removeDepartment(id){if(!confirm("Delete this department?"))return;try{await apiRequest(`/admin/departments/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}
   async function removeEvent(id){if(!confirm("Delete this event?"))return;try{await apiRequest(`/admin/events/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}
   async function updateEnquiry(id,status){try{await apiRequest(`/admin/enquiries/${id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status})});await refresh();}catch(err){setError(err.message);}}
+  async function loadEnquiryPage(page){try{const result=await apiRequest(`/admin/enquiries?page=${page}&limit=50`,{headers:{Authorization:`Bearer ${token}`}});setEnquiries(result.items);setEnquiryMeta({total:result.total??result.items.length,page:result.page??page,pages:result.pages??1,limit:result.limit??50});}catch(err){setError(err.message);}}
+  async function removeEnquiry(id){if(!confirm("Delete this enquiry permanently?"))return;try{await apiRequest(`/admin/enquiries/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});if(enquiries.length===1&&enquiryMeta.page>1)await loadEnquiryPage(enquiryMeta.page-1);else await refresh();}catch(err){setError(err.message);}}
+  async function removeAllEnquiries(){if(!enquiryMeta.total)return;if(!confirm(`Permanently delete all ${enquiryMeta.total} enquiries? This cannot be undone.`))return;setDeletingAll(true);try{await apiRequest("/admin/enquiries",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});setEnquiries([]);setEnquiryMeta({total:0,page:1,pages:1,limit:50});await refresh();}catch(err){setError(err.message);}finally{setDeletingAll(false);}}
   function logout(){localStorage.removeItem("jits_admin_token");localStorage.removeItem("jits_admin_user");router.push("/admin/login");}
 
   const tabs=[["overview","Overview",LayoutDashboard],["departments","Departments",BookOpen],["events","Events",CalendarDays],["enquiries","Enquiries",Inbox]];
@@ -50,6 +56,45 @@ export default function AdminPage() {
   {tab==="overview"&&<><div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["Departments",stats?.counts.departments??"—"],["Events",stats?.counts.events??"—"],["Enquiries",stats?.counts.enquiries??"—"],["New enquiries",stats?.counts.newEnquiries??"—"]].map(([label,value])=><div key={label} className="bg-white p-6"><p className="text-sm text-muted">{label}</p><p className="mt-5 text-4xl">{value}</p></div>)}</div><div className="mt-8 bg-white p-7"><h2 className="text-xl">Welcome to your content studio</h2><p className="mt-3 max-w-2xl text-sm leading-7 text-muted">Manage departments, events and admission enquiries. Use the expanded content manager for faculty, placements, colleges, campus facilities, student records and official notices.</p><a href="/admin/college-content" className="mt-6 inline-flex items-center gap-2 bg-[#17372D] px-5 py-3 text-xs font-bold text-white"><Settings2 size={15}/> Open college content manager</a></div></>}
   {tab==="departments"&&<div className="mt-8 grid gap-8 xl:grid-cols-[.8fr_1.2fr]"><form onSubmit={addDepartment} className="h-fit bg-white p-6"><h2 className="text-xl">Add department</h2>{[["name","Department name"],["slug","URL slug (e.g. computer-science)"],["shortName","Short name"],["description","Description"]].map(([key,label])=><label key={key} className="mt-5 block text-xs font-semibold">{label}<input required={key!=="shortName"} value={draft[key]} onChange={e=>setDraft({...draft,[key]:e.target.value})} className="mt-2 w-full border-b border-[#C9CEC5] py-2 text-sm outline-none"/></label>)}<button className="mt-6 flex items-center gap-2 bg-forest px-5 py-3 text-xs font-bold text-white"><Plus size={15}/> Add department</button></form><div className="bg-white p-6"><h2 className="text-xl">Departments ({departments.length})</h2>{departments.map(d=><div key={d._id} className="flex items-center justify-between gap-4 border-b border-[#E5E7E1] py-4"><div><p className="font-semibold">{d.name}</p><p className="mt-1 text-xs text-muted">{d.slug}</p></div><button onClick={()=>removeDepartment(d._id)} title="Delete" className="p-2 text-red-700"><Trash2 size={16}/></button></div>)}</div></div>}
   {tab==="events"&&<div className="mt-8 grid gap-8 xl:grid-cols-[.8fr_1.2fr]"><form onSubmit={addEvent} className="h-fit bg-white p-6"><h2 className="text-xl">Add event</h2>{[["title","Event title"],["slug","URL slug"],["category","Category"],["summary","Summary"]].map(([key,label])=><label key={key} className="mt-5 block text-xs font-semibold">{label}<input required={key==="title"||key==="slug"} value={eventDraft[key]} onChange={e=>setEventDraft({...eventDraft,[key]:e.target.value})} className="mt-2 w-full border-b border-[#C9CEC5] py-2 text-sm outline-none"/></label>)}<label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" checked={eventDraft.published} onChange={e=>setEventDraft({...eventDraft,published:e.target.checked})}/> Publish event</label><button className="mt-6 flex items-center gap-2 bg-forest px-5 py-3 text-xs font-bold text-white"><Plus size={15}/> Add event</button></form><div className="bg-white p-6"><h2 className="text-xl">Events ({events.length})</h2>{events.map(ev=><div key={ev._id} className="flex items-center justify-between gap-4 border-b border-[#E5E7E1] py-4"><div><p className="font-semibold">{ev.title}</p><p className="mt-1 text-xs text-muted">{ev.published?"Published":"Draft"} · {ev.category}</p></div><button onClick={()=>removeEvent(ev._id)} className="p-2 text-red-700"><Trash2 size={16}/></button></div>)}</div></div>}
-  {tab==="enquiries"&&<div className="mt-8 overflow-x-auto bg-white p-6"><h2 className="text-xl">Admission enquiries ({enquiries.length})</h2><table className="mt-6 w-full min-w-[700px] text-left text-sm"><thead><tr className="border-b text-xs text-muted"><th className="py-3">Name</th><th>Email / Phone</th><th>Programme</th><th>Status</th><th>Update</th></tr></thead><tbody>{enquiries.map(q=><tr key={q._id} className="border-b border-[#E5E7E1]"><td className="py-4">{q.name}</td><td>{q.email}<br/>{q.phone}</td><td>{q.course||"—"}</td><td>{q.status}</td><td><select value={q.status} onChange={e=>updateEnquiry(q._id,e.target.value)} className="border p-2 text-xs"><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select></td></tr>)}</tbody></table></div>}
+  {tab==="enquiries"&&(()=>{
+    const filteredEnquiries=enquiries.filter(q=>[q.name,q.email,q.phone,q.course].some(value=>String(value||"").toLowerCase().includes(enquirySearch.toLowerCase())));
+    const newCount=enquiries.filter(q=>q.status==="new").length;
+    const contactedCount=enquiries.filter(q=>q.status==="contacted").length;
+    const closedCount=enquiries.filter(q=>q.status==="closed").length;
+    const statusStyles={new:"border-amber-200 bg-amber-50 text-amber-800",contacted:"border-sky-200 bg-sky-50 text-sky-800",closed:"border-emerald-200 bg-emerald-50 text-emerald-800"};
+    return <div className="mt-8 space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-[#E7E8E1] bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm text-[#68756D]"><span>Total enquiries</span><Users size={17}/></div><p className="mt-3 text-3xl font-semibold text-[#172D25]">{enquiryMeta.total}</p><p className="mt-1 text-xs text-[#879188]">All submissions received</p></div>
+        <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm text-[#68756D]"><span>New</span><Clock3 size={17} className="text-amber-600"/></div><p className="mt-3 text-3xl font-semibold text-[#172D25]">{newCount}</p><p className="mt-1 text-xs text-[#879188]">On this page</p></div>
+        <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm text-[#68756D]"><span>Contacted</span><CheckCircle2 size={17} className="text-sky-600"/></div><p className="mt-3 text-3xl font-semibold text-[#172D25]">{contactedCount}</p><p className="mt-1 text-xs text-[#879188]">On this page</p></div>
+        <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between text-sm text-[#68756D]"><span>Closed</span><CheckCircle2 size={17} className="text-emerald-600"/></div><p className="mt-3 text-3xl font-semibold text-[#172D25]">{closedCount}</p><p className="mt-1 text-xs text-[#879188]">On this page</p></div>
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-[#E5E7E1] bg-white shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
+          <div><h2 className="text-xl font-semibold text-[#172D25]">Admission enquiries</h2><p className="mt-1 text-xs text-[#78847B]">Review applications and track follow-ups · 50 records per page</p></div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex min-w-[220px] items-center gap-2 rounded-xl border border-[#DDE2DA] bg-[#FAFBF8] px-3 py-2.5 focus-within:border-[#B9975B]"><Search size={16} className="text-[#78847B]"/><input value={enquirySearch} onChange={e=>setEnquirySearch(e.target.value)} placeholder="Search name, email, phone..." className="w-full bg-transparent text-sm outline-none placeholder:text-[#9AA39B]"/>{enquirySearch&&<button type="button" onClick={()=>setEnquirySearch("")} aria-label="Clear search"><X size={14}/></button>}</label>
+            <button type="button" disabled={!enquiryMeta.total||deletingAll} onClick={removeAllEnquiries} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-3 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"><Trash2 size={15}/>{deletingAll?"Deleting...":"Delete all"}</button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[850px] text-left text-sm">
+            <thead className="bg-[#F8F9F5] text-[11px] uppercase tracking-[0.12em] text-[#7C887F]"><tr><th className="px-5 py-4">Applicant</th><th className="px-5 py-4">Contact details</th><th className="px-5 py-4">Programme</th><th className="px-5 py-4">Current status</th><th className="px-5 py-4">Update status</th><th className="px-5 py-4 text-right">Action</th></tr></thead>
+            <tbody>{filteredEnquiries.map(q=><tr key={q._id} className="border-t border-[#EDF0EA] transition hover:bg-[#FBFCF9]">
+              <td className="px-5 py-4"><p className="font-semibold text-[#1C3028]">{q.name}</p><p className="mt-1 text-[11px] text-[#8A958C]">Admission enquiry</p></td>
+              <td className="px-5 py-4"><a href={`mailto:${q.email}`} className="block text-[#34483D] hover:text-[#A27D3E]">{q.email}</a><a href={`tel:${q.phone}`} className="mt-1 block text-xs text-[#7A877E]">{q.phone}</a></td>
+              <td className="px-5 py-4 text-[#45564B]">{q.course||"—"}</td>
+              <td className="px-5 py-4"><span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-semibold capitalize ${statusStyles[q.status]||"border-slate-200 bg-slate-50 text-slate-700"}`}>{q.status||"new"}</span></td>
+              <td className="px-5 py-4"><div className="relative w-36"><select aria-label={`Update status for ${q.name}`} value={q.status||"new"} onChange={e=>updateEnquiry(q._id,e.target.value)} className={`w-full cursor-pointer appearance-none rounded-xl border px-3 py-2.5 pr-9 text-xs font-semibold capitalize outline-none transition focus:ring-2 focus:ring-[#C9AD78]/30 ${statusStyles[q.status]||"border-slate-200 bg-slate-50 text-slate-700"}`}><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select><ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"/></div></td>
+              <td className="px-5 py-4 text-right"><button type="button" onClick={()=>removeEnquiry(q._id)} title="Delete enquiry" aria-label={`Delete enquiry from ${q.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 text-red-600 transition hover:border-red-200 hover:bg-red-50"><Trash2 size={15}/></button></td>
+            </tr>)}
+            {filteredEnquiries.length===0&&<tr><td colSpan={6} className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F1F3EE] text-[#718076]"><Inbox size={20}/></div><p className="mt-3 font-medium text-[#35473C]">{enquirySearch?"No matching enquiries":"No enquiries yet"}</p><p className="mt-1 text-xs text-[#879188]">{enquirySearch?"Try another name, email or phone number":"New admission submissions will appear here."}</p></td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-col gap-3 border-t border-[#E9EBE5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-[#7C887F]">Showing {enquiries.length?((enquiryMeta.page-1)*enquiryMeta.limit)+1:0}–{Math.min(enquiryMeta.page*enquiryMeta.limit,enquiryMeta.total)} of {enquiryMeta.total} enquiries</p><div className="flex items-center gap-2"><button type="button" onClick={()=>loadEnquiryPage(enquiryMeta.page-1)} disabled={enquiryMeta.page<=1} className="inline-flex items-center gap-1 rounded-lg border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D] hover:bg-[#F7F8F4] disabled:opacity-35"><ChevronLeft size={14}/> Previous</button><span className="px-2 text-xs text-[#66746A]">Page {enquiryMeta.page} / {enquiryMeta.pages}</span><button type="button" onClick={()=>loadEnquiryPage(enquiryMeta.page+1)} disabled={enquiryMeta.page>=enquiryMeta.pages} className="inline-flex items-center gap-1 rounded-lg border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D] hover:bg-[#F7F8F4] disabled:opacity-35">Next <ChevronRight size={14}/></button></div></div>
+      </div>
+    </div>;
+  })()}
   </section></div></main>;
 }
