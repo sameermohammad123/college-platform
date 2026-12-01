@@ -79,7 +79,7 @@ export default function FloatingActions() {
     const email = visitorDetails.email.trim().toLowerCase();
     const phone = visitorDetails.phone.trim();
     if (name.length < 2) return setContactError("Please enter your full name.");
-    if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) return setContactError("Please enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setContactError("Please enter a valid email address.");
     if (!/^[+0-9() -]{8,18}$/.test(phone)) return setContactError("Please enter a valid phone number.");
     const details = { name, email, phone };
     setVisitorDetails(details);
