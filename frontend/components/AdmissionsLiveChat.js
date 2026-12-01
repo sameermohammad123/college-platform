@@ -9,6 +9,7 @@ const SESSION_KEY = "jits_admissions_chat_session";
 const VISITOR_KEY = "jits_admissions_chat_visitor";
 
 export default function AdmissionsLiveChat() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [visitor, setVisitor] = useState({ name: "", email: "", phone: "" });
@@ -93,6 +94,8 @@ export default function AdmissionsLiveChat() {
       setLoading(false);
     }
   }
+
+  if (pathname.startsWith("/admin") || pathname.startsWith("/portal") || pathname.startsWith("/faculty/dashboard") || pathname === "/login") return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-[1200]">
