@@ -40,7 +40,7 @@ export default function AdminPage() {
       apiRequest("/admin/departments",{headers}),
       apiRequest("/admin/events",{headers}),
       apiRequest("/admin/enquiries?page=1&limit=50",{headers}),
-      apiRequest("/admin/assistant-conversations?page=1&limit=30",{headers}),
+      apiRequest("/admin/assistant-conversations?channel=admissions&page=1&limit=30",{headers}),
       apiRequest("/admin/assistant-staff",{headers})
     ]).then(([s,d,e,q,ch,staff])=>{setStats(s);setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});setAssistantStaff(staff.items||[]);})
       .catch(err=>{setError(err.message);if(err.message.includes("token")||err.message.includes("Authentication")){localStorage.removeItem("jits_admin_token");router.replace("/admin/login");}});
@@ -48,7 +48,7 @@ export default function AdminPage() {
 
   async function refresh() {
     const headers={Authorization:`Bearer ${token}`};
-    const [d,e,q,s,ch,staff]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?page=${conversationMeta.page}&limit=30&search=${encodeURIComponent(chatSearch)}${chatStatusFilter!=="all"?`&status=${chatStatusFilter}`:""}`,{headers}),apiRequest("/admin/assistant-staff",{headers})]);
+    const [d,e,q,s,ch,staff]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?channel=admissions&page=${conversationMeta.page}&limit=30&search=${encodeURIComponent(chatSearch)}${chatStatusFilter!=="all"?`&status=${chatStatusFilter}`:""}`,{headers}),apiRequest("/admin/assistant-staff",{headers})]);
     setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setStats(s);setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});setAssistantStaff(staff.items||[]);
   }
   async function addDepartment(e){e.preventDefault();try{await apiRequest("/admin/departments",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(draft)});setDraft({name:"",slug:"",shortName:"",description:""});await refresh();}catch(err){setError(err.message);}}
@@ -58,9 +58,9 @@ export default function AdminPage() {
   async function updateEnquiry(id,status){try{await apiRequest(`/admin/enquiries/${id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status})});await refresh();}catch(err){setError(err.message);}}
   async function loadEnquiryPage(page){try{const result=await apiRequest(`/admin/enquiries?page=${page}&limit=50`,{headers:{Authorization:`Bearer ${token}`}});setEnquiries(result.items);setEnquiryMeta({total:result.total??result.items.length,page:result.page??page,pages:result.pages??1,limit:result.limit??50});}catch(err){setError(err.message);}}
   async function createSupportStaff(e){e.preventDefault();setStaffSaving(true);setError("");try{await apiRequest("/admin/assistant-staff",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(staffDraft)});setStaffDraft({name:"",email:"",password:""});await refresh();}catch(err){setError(err.message);}finally{setStaffSaving(false);}}
-  async function loadChatPage(page=1,search=chatSearch,status=chatStatusFilter){try{const params=new URLSearchParams({page:String(page),limit:"30"});if(search.trim())params.set("search",search.trim());if(status!=="all")params.set("status",status);const result=await apiRequest(`/admin/assistant-conversations?${params.toString()}`,{headers:{Authorization:`Bearer ${token}`}});setConversations(result.items||[]);setConversationMeta({total:result.total??0,page:result.page??page,pages:result.pages??1,limit:result.limit??30});}catch(err){setError(err.message);}}
+  async function loadChatPage(page=1,search=chatSearch,status=chatStatusFilter){try{const params=new URLSearchParams({page:String(page),limit:"30"});if(search.trim())params.set("search",search.trim());if(status!=="all")params.set("status",status);const result=await apiRequest(`/admin/assistant-conversations?channel=admissions&${params.toString()}`,{headers:{Authorization:`Bearer ${token}`}});setConversations(result.items||[]);setConversationMeta({total:result.total??0,page:result.page??page,pages:result.pages??1,limit:result.limit??30});}catch(err){setError(err.message);}}
   useEffect(() => {
-    if (tab !== "chats" || !token) return;
+    if (tab !== "admissions-chat" || !token) return;
     const timer = setInterval(() => { loadChatPage(conversationMeta.page, chatSearch, chatStatusFilter); }, 3000);
     return () => clearInterval(timer);
   }, [tab, token, conversationMeta.page, chatSearch, chatStatusFilter]);
@@ -86,7 +86,7 @@ export default function AdminPage() {
   async function removeAllEnquiries(){if(!enquiryMeta.total)return;if(!confirm(`Permanently delete all ${enquiryMeta.total} enquiries? This cannot be undone.`))return;setDeletingAll(true);try{await apiRequest("/admin/enquiries",{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await loadEnquiryPage(1);const s=await apiRequest("/admin/dashboard",{headers:{Authorization:`Bearer ${token}`}});setStats(s);}catch(err){setError(err.message);}finally{setDeletingAll(false);}}
   function logout(){localStorage.removeItem("jits_admin_token");localStorage.removeItem("jits_admin_user");router.push("/admin/login");}
 
-  const tabs=[["overview","Overview",LayoutDashboard],["departments","Departments",BookOpen],["events","Events",CalendarDays],["enquiries","Enquiries",Inbox],["chats","Chat & Support",MessageSquare]];
+  const tabs=[["overview","Overview",LayoutDashboard],["departments","Departments",BookOpen],["events","Events",CalendarDays],["enquiries","Enquiries",Inbox],["admissions-chat","Admissions Live Chat",MessageSquare]];
   return <main className="min-h-screen bg-[#F1F2EC] pt-24"><div className="flex min-h-[calc(100vh-96px)]"><aside className="hidden w-64 shrink-0 bg-[#142D24] p-6 text-white md:block"><p className="eyebrow text-[#C7A66A]">JITS MANAGEMENT</p><p className="mt-2 text-xl">Admin Studio</p><nav className="mt-12 space-y-2">{tabs.map(([id,label,Icon])=><button onClick={()=>setTab(id)} key={id} className={`flex w-full items-center gap-3 px-3 py-3 text-left text-sm ${tab===id?"bg-white/15":"text-white/65 hover:bg-white/10"}`}><Icon size={16}/>{label}</button>)}</nav><button onClick={logout} className="mt-16 flex items-center gap-3 px-3 py-3 text-sm text-white/60"><LogOut size={16}/> Sign out</button></aside>
   <section className="min-w-0 flex-1 p-6 md:p-10"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="eyebrow text-[#8A7047]">JITS / CONTENT MANAGEMENT</p><h1 className="mt-3 text-4xl tracking-tight">{tabs.find(t=>t[0]===tab)?.[1]}</h1></div><button onClick={logout} className="flex items-center gap-2 border border-[#C9CEC5] px-4 py-3 text-xs md:hidden"><LogOut size={15}/> Sign out</button></div>
   <div className="mt-6 flex flex-wrap gap-2 md:hidden">{tabs.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`px-3 py-2 text-xs ${tab===id?"bg-forest text-white":"bg-white"}`}>{label}</button>)}</div>
@@ -134,7 +134,7 @@ export default function AdminPage() {
       </div>
     </div>;
   })()}
-  {tab==="chats"&&<div className="mt-8 space-y-5">
+  {tab==="admissions-chat"&&<div className="mt-8 space-y-5">
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div className="rounded-2xl border border-[#E7E8E1] bg-white p-5"><p className="text-sm text-[#68756D]">Total conversations</p><p className="mt-3 text-3xl font-semibold text-[#172D25]">{conversationMeta.total}</p></div>
       <div className="rounded-2xl border border-amber-100 bg-white p-5"><p className="text-sm text-[#68756D]">New conversations</p><p className="mt-3 text-3xl font-semibold text-[#172D25]">{conversations.filter(x=>x.status==="new").length}</p></div>
@@ -143,7 +143,7 @@ export default function AdminPage() {
     </div>
     <div className="overflow-hidden rounded-2xl border border-[#E5E7E1] bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
-        <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Two-way admissions messaging. New visitor messages and replies sync automatically; conversations waiting for your response are highlighted.</p></div>
+        <div><h2 className="text-xl font-semibold text-[#172D25]">Admissions Live Chat Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Messages sent from the website Admissions Live Chat appear here. Reply directly to visitors; replies sync back to their chat window.</p></div>
         <div className="flex flex-wrap gap-2">
           {isSuperAdmin&&<details className="relative">
             <summary className="cursor-pointer rounded-xl border border-[#DDE2DA] px-3 py-2 text-xs font-semibold text-[#34483D]">+ Add admissions staff</summary>
@@ -160,7 +160,7 @@ export default function AdminPage() {
           <select value={chatStatusFilter} onChange={e=>{setChatStatusFilter(e.target.value);loadChatPage(1,chatSearch,e.target.value);}} className="rounded-xl border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="all">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select>
         </div>
       </div>
-      {conversations.length===0?<div className="px-5 py-16 text-center"><MessageSquare className="mx-auto text-[#9AA39B]" size={26}/><p className="mt-3 font-medium text-[#35473C]">No chat conversations yet</p><p className="mt-1 text-xs text-[#879188]">New messages sent to JITS Smart Assistant will appear here.</p></div>:<div className="divide-y divide-[#EDF0EA]">
+      {conversations.length===0?<div className="px-5 py-16 text-center"><MessageSquare className="mx-auto text-[#9AA39B]" size={26}/><p className="mt-3 font-medium text-[#35473C]">No chat conversations yet</p><p className="mt-1 text-xs text-[#879188]">Visitor messages sent through Admissions Live Chat will appear here.</p></div>:<div className="divide-y divide-[#EDF0EA]">
         {conversations.map(chat=><details key={chat._id} className="group p-5">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EFF3EE] text-[#24483A]"><MessageSquare size={17}/></span>
