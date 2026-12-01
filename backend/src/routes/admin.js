@@ -12,14 +12,15 @@ router.use(requireAuth);
 
 router.get("/dashboard", async (req, res, next) => {
   try {
-    const [departments, events, enquiries, newEnquiries, notices] = await Promise.all([
+    const [departments, events, enquiries, newEnquiries, notices, chatConversations] = await Promise.all([
       Department.countDocuments(),
       Event.countDocuments(),
       Enquiry.countDocuments(),
       Enquiry.countDocuments({ status: "new" }),
-      Notice.countDocuments()
+      Notice.countDocuments(),
+      ChatConversation.countDocuments()
     ]);
-    res.json({ counts: { departments, events, enquiries, newEnquiries, notices }, admin: req.admin });
+    res.json({ counts: { departments, events, enquiries, newEnquiries, notices, chatConversations }, admin: req.admin });
   } catch (error) { next(error); }
 });
 
