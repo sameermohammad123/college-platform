@@ -7,8 +7,11 @@ import jwt from "jsonwebtoken";
 import Admin from "../models/Admin.js";
 import ChatConversation from "../models/ChatConversation.js";
 import Department from "../models/Department.js";
+import PortalUser from "../models/PortalUser.js";
+import FacultyRecord from "../models/FacultyRecord.js";
 import publicRoutes from "../routes/public.js";
 import adminRoutes from "../routes/admin.js";
+import portalRoutes from "../routes/portal.js";
 
 test("visitor message reaches admissions staff and staff reply returns to visitor", {
   skip: !process.env.MONGODB_URI && "MONGODB_URI is not configured; MongoDB integration test is run in CI"
@@ -18,6 +21,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const app = express();
   app.use(express.json());
   app.use("/api/public", publicRoutes);
+  app.use("/api/admin", portalRoutes);
   app.use("/api/admin", adminRoutes);
   const server = await new Promise(resolve => {
     const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
@@ -26,6 +30,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const sessionId = `jits_test_${Date.now()}_abcdef123456`;
   let admin;
   let superAdmin;
+  let facultyUser;
   const testSlug = `ci-test-department-${Date.now()}`;
 
   try {
@@ -88,9 +93,19 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const deletedDepartment = await fetch(`${base}/admin/departments/${departmentId}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(deletedDepartment.status, 200);
     assert.equal(await Department.exists({ _id: departmentId }), null);
+
+    facultyUser = await PortalUser.create({ name: "CI Faculty", email: `jits-faculty-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("test-password-123", 4), role: "faculty", facultyApproval: "approved", active: true });
+    const facultyRecord = await FacultyRecord.create({ faculty: facultyUser._id, module: "research", title: "CI Research Submission", details: "Pending admin review", data: { researchType: "Conference paper" }, status: "pending" });
+    const pendingRecords = await fetch(`${base}/admin/faculty-records?status=pending`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(pendingRecords.status, 200);
+    assert.ok((await pendingRecords.json()).items.some(item => item._id === facultyRecord._id.toString()));
+    const approveRecord = await fetch(`${base}/admin/faculty-records/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "approved" }) });
+    assert.equal(approveRecord.status, 200);
+    assert.equal((await FacultyRecord.findById(facultyRecord._id)).status, "approved");
   } finally {
     await ChatConversation.deleteMany({ sessionId });
     await Department.deleteMany({ slug: testSlug });
+    if (facultyUser) { await FacultyRecord.deleteMany({ faculty: facultyUser._id }); await PortalUser.deleteOne({ _id: facultyUser._id }); }
     if (admin) await Admin.deleteOne({ _id: admin._id });
     if (superAdmin) await Admin.deleteOne({ _id: superAdmin._id });
     await new Promise(resolve => server.close(resolve));
