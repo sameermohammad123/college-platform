@@ -12,6 +12,7 @@ import FacultyRecord from "../models/FacultyRecord.js";
 import publicRoutes from "../routes/public.js";
 import adminRoutes from "../routes/admin.js";
 import portalRoutes from "../routes/portal.js";
+import authRoutes from "../routes/auth.js";
 
 test("visitor message reaches admissions staff and staff reply returns to visitor", {
   skip: !process.env.MONGODB_URI && "MONGODB_URI is not configured; MongoDB integration test is run in CI"
@@ -20,6 +21,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   await mongoose.connect(process.env.MONGODB_URI);
   const app = express();
   app.use(express.json());
+  app.use("/api/auth", authRoutes);
   app.use("/api/public", publicRoutes);
   app.use("/api/admin", portalRoutes);
   app.use("/api/admin", adminRoutes);
@@ -31,6 +33,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   let admin;
   let superAdmin;
   let facultyUser;
+  let studentUser;
+  let pendingFacultyUser;
   const testSlug = `ci-test-department-${Date.now()}`;
 
   try {
@@ -94,6 +98,20 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(deletedDepartment.status, 200);
     assert.equal(await Department.exists({ _id: departmentId }), null);
 
+    studentUser = await PortalUser.create({ name: "CI Student", email: `jits-student-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("student-password-123", 4), role: "student", rollNumber: "CI-STUDENT-001", active: true });
+    const studentLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentUser.email, password: "student-password-123", role: "student" }) });
+    assert.equal(studentLogin.status, 200, "active student should be able to sign in");
+    const studentSession = await studentLogin.json();
+    const studentPortal = await fetch(`${base}/portal/me`, { headers: { Authorization: `Bearer ${studentSession.token}` } });
+    assert.equal(studentPortal.status, 200, "student portal token should open the student portal");
+    assert.equal((await studentPortal.json()).user.role, "student");
+    const studentAdminDenied = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${studentSession.token}` } });
+    assert.equal(studentAdminDenied.status, 401, "portal tokens must never access admin endpoints");
+
+    pendingFacultyUser = await PortalUser.create({ name: "CI Pending Faculty", email: `jits-pending-faculty-${Date.now()}@example.test`, mobile: "+919876543211", passwordHash: await bcrypt.hash("faculty-password-123", 4), role: "faculty", facultyApproval: "pending", active: false });
+    const pendingFacultyLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingFacultyUser.email, password: "faculty-password-123", role: "faculty" }) });
+    assert.equal(pendingFacultyLogin.status, 403, "pending faculty must not receive a portal token");
+
     facultyUser = await PortalUser.create({ name: "CI Faculty", email: `jits-faculty-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("test-password-123", 4), role: "faculty", facultyApproval: "approved", active: true });
     const facultyRecord = await FacultyRecord.create({ faculty: facultyUser._id, module: "research", title: "CI Research Submission", details: "Pending admin review", data: { researchType: "Conference paper" }, status: "pending" });
     const pendingRecords = await fetch(`${base}/admin/faculty-records?status=pending`, { headers: { Authorization: `Bearer ${adminToken}` } });
@@ -106,6 +124,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     await ChatConversation.deleteMany({ sessionId });
     await Department.deleteMany({ slug: testSlug });
     if (facultyUser) { await FacultyRecord.deleteMany({ faculty: facultyUser._id }); await PortalUser.deleteOne({ _id: facultyUser._id }); }
+    if (studentUser) await PortalUser.deleteOne({ _id: studentUser._id });
+    if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
     if (admin) await Admin.deleteOne({ _id: admin._id });
     if (superAdmin) await Admin.deleteOne({ _id: superAdmin._id });
     await new Promise(resolve => server.close(resolve));
