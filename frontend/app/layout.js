@@ -2,6 +2,7 @@ import "./globals.css";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import FloatingActions from "../components/FloatingActions";
+import AdmissionsLiveChat from "../components/AdmissionsLiveChat";
 
 export const metadata = {
   title: "JITS | Jayamukhi Institute of Technological Sciences",
@@ -15,6 +16,7 @@ export default function RootLayout({ children }) {
         <SiteHeader />
         {children}
         <FloatingActions />
+        <AdmissionsLiveChat />
         <SiteFooter />
       </body>
     </html>
