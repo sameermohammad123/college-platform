@@ -91,14 +91,36 @@ router.delete("/notices/:id", requireRole("super_admin"), async (req, res, next)
 });
 
 router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, next) => {
-  try { res.json({ items: await Enquiry.find().sort({ createdAt: -1 }).limit(200) }); }
-  catch (error) { next(error); }
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+    const [items, total] = await Promise.all([
+      Enquiry.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Enquiry.countDocuments()
+    ]);
+    res.json({ items, total, page, pages: Math.max(1, Math.ceil(total / limit)), limit });
+  } catch (error) { next(error); }
 });
 router.patch("/enquiries/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
     const item = await Enquiry.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ message: "Enquiry not found" });
     res.json({ item });
+  } catch (error) { next(error); }
+});
+
+router.delete("/enquiries/:id", requireRole("super_admin"), async (req, res, next) => {
+  try {
+    const item = await Enquiry.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ message: "Enquiry not found" });
+    res.json({ message: "Enquiry deleted" });
+  } catch (error) { next(error); }
+});
+
+router.delete("/enquiries", requireRole("super_admin"), async (req, res, next) => {
+  try {
+    const result = await Enquiry.deleteMany({});
+    res.json({ message: "All enquiries deleted", deletedCount: result.deletedCount });
   } catch (error) { next(error); }
 });
 
