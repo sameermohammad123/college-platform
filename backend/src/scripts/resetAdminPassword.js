@@ -1,17 +1,21 @@
-
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { connectDB } from "../config/db.js";
 import Admin from "../models/Admin.js";
 
-await connectDB();
+const email = String(process.env.ADMIN_EMAIL || "").toLowerCase().trim();
+const newPassword = process.env.ADMIN_PASSWORD || "";
 
-const email = "admin@jits.example";
-const newPassword = "JitsAdmin@2026";
+if (!email || !newPassword || newPassword === "SET_YOUR_OWN_STRONG_PASSWORD") {
+  throw new Error("Set your real ADMIN_EMAIL and a new strong ADMIN_PASSWORD in backend/.env first.");
+}
+if (newPassword.length < 12) {
+  throw new Error("Use an ADMIN_PASSWORD with at least 12 characters.");
+}
 
 try {
+  await connectDB();
   const passwordHash = await bcrypt.hash(newPassword, 12);
-
   const admin = await Admin.findOneAndUpdate(
     { email },
     { passwordHash, active: true },
@@ -19,14 +23,14 @@ try {
   );
 
   if (!admin) {
-    console.log("Admin account not found!");
+    console.error("No admin account found for", email, ". Check ADMIN_EMAIL in backend/.env.");
+    process.exitCode = 1;
   } else {
-    console.log("Admin password updated successfully!");
-    console.log("Email:", email);
-    console.log("Password:", newPassword);
+    console.log("Admin password updated successfully for:", admin.email);
   }
 } catch (error) {
-  console.error("Password reset failed:", error);
+  console.error("Password reset failed:", error.message);
+  process.exitCode = 1;
 } finally {
-  process.exit(0);
+  await import("mongoose").then(({ default: mongoose }) => mongoose.disconnect()).catch(() => {});
 }
