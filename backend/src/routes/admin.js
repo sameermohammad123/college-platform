@@ -92,13 +92,13 @@ router.delete("/notices/:id", requireRole("super_admin"), async (req, res, next)
 
 router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
-    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
-    const [items, total] = await Promise.all([
-      Enquiry.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
-      Enquiry.countDocuments()
-    ]);
-    res.json({ items, total, page, pages: Math.max(1, Math.ceil(total / limit)), limit });
+    const total = await Enquiry.countDocuments();
+    const pages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(requestedPage, pages);
+    const items = await Enquiry.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit);
+    res.json({ items, total, page, pages, limit });
   } catch (error) { next(error); }
 });
 router.patch("/enquiries/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
