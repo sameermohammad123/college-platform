@@ -31,4 +31,27 @@ router.get("/students",requireAuth,requireRole("super_admin","editor"),async(req
 router.post("/students",requireAuth,requireRole("super_admin","editor"),async(req,res,next)=>{try{const {name,email,mobile,password,rollNumber,department,semester,hallTicketUrl,attendance,results}=req.body;if(!name||!email||!mobile||!password||String(password).length<8)return res.status(400).json({message:"Name, email, mobile and password (minimum 8 characters) are required"});if(await PortalUser.findOne({email:String(email).toLowerCase().trim()}))return res.status(409).json({message:"Email already exists"});const item=await PortalUser.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),role:"student",rollNumber,department,semester,hallTicketUrl,attendance,results});res.status(201).json({item:{_id:item._id,name:item.name,email:item.email,rollNumber:item.rollNumber}});}catch(e){next(e);}});
 router.patch("/students/:id",requireAuth,requireRole("super_admin","editor"),async(req,res,next)=>{try{const allowed=["semester","attendance","results","hallTicketUrl","active"];const patch={};for(const key of allowed)if(req.body[key]!==undefined)patch[key]=req.body[key];const item=await PortalUser.findOneAndUpdate({_id:req.params.id,role:"student"},patch,{new:true,runValidators:true}).select("-passwordHash");if(!item)return res.status(404).json({message:"Student not found"});res.json({item});}catch(e){next(e);}});
 router.delete("/students/:id",requireAuth,requireRole("super_admin"),async(req,res,next)=>{try{await PortalUser.findOneAndDelete({_id:req.params.id,role:"student"});res.json({message:"Student account deleted"});}catch(e){next(e);}});
+
+// Faculty registrations are private until a super administrator approves them.
+router.get("/faculty-applications",requireAuth,requireRole("super_admin"),async(req,res,next)=>{
+ try{
+  const items=await PortalUser.find({role:"faculty",facultyApproval:{$in:["pending","approved","rejected"]}})
+   .select("-passwordHash").sort({facultyApproval:1,createdAt:-1}).limit(300).lean();
+  res.json({items});
+ }catch(e){next(e);}
+});
+router.patch("/faculty-applications/:id",requireAuth,requireRole("super_admin"),async(req,res,next)=>{
+ try{
+  const decision=req.body?.decision;
+  if(!["approved","rejected"].includes(decision))return res.status(400).json({message:"Choose approve or reject."});
+  const item=await PortalUser.findOneAndUpdate(
+   {_id:req.params.id,role:"faculty"},
+   {facultyApproval:decision,active:decision==="approved"},
+   {new:true,runValidators:true}
+  ).select("-passwordHash");
+  if(!item)return res.status(404).json({message:"Faculty application not found."});
+  res.json({item,message:decision==="approved"?"Faculty account approved. The faculty member can now sign in.":"Faculty application rejected."});
+ }catch(e){next(e);}
+});
+
 export default router;
