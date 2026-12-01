@@ -3,6 +3,7 @@ import Department from "../models/Department.js";
 import Event from "../models/Event.js";
 import Enquiry from "../models/Enquiry.js";
 import Notice from "../models/Notice.js";
+import ChatConversation from "../models/ChatConversation.js";
 
 const router = Router();
 
@@ -77,10 +78,12 @@ router.post("/enquiries", async (req, res, next) => {
 });
 
 
-router.post("/assistant", async (req, res) => {
+router.post("/assistant", async (req, res, next) => {
   const message = String(req.body?.message || "").trim().slice(0, 1200);
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+  const sessionId = String(req.body?.sessionId || "").trim().slice(0, 100);
   if (!message) return res.status(400).json({ message: "Please enter a question." });
+  if (!sessionId) return res.status(400).json({ message: "Chat session is missing. Please refresh and try again." });
 
   const knowledge = `
 JITS means Jayamukhi Institute of Technological Sciences.
@@ -91,6 +94,21 @@ The campus address shown on the website footer is Chennaraopet Road, Narsampet.
 The website showcases academic departments, faculty profiles, campus facilities, notices and placement information.
 Do not invent course fees, admission deadlines, cutoffs, accreditation status, placement statistics, hostel availability, scholarships, transport details or policies. If the answer is not present in the supplied knowledge, say the admissions office must confirm it and offer the enquiry form or helpline.
 `;
+
+  const saveConversation = async (answer) => {
+    await ChatConversation.findOneAndUpdate(
+      { sessionId },
+      {
+        $push: { messages: { $each: [
+          { role: "user", content: message },
+          { role: "assistant", content: String(answer).slice(0, 2000) }
+        ] } },
+        $set: { lastMessageAt: new Date() },
+        $setOnInsert: { source: "website", status: "new" }
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  };
 
   if (process.env.OPENAI_API_KEY) {
     try {
@@ -115,16 +133,22 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
       const data = await response.json();
       if (!response.ok) {
         console.error("JITS assistant provider error:", data?.error?.message || response.status);
-        return res.status(502).json({ message: "The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline." });
+        const fallback = "The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline.";
+        await saveConversation(fallback);
+        return res.status(502).json({ message: fallback });
       }
       const answer = data.output_text || (data.output || [])
         .flatMap((item) => item.content || [])
         .filter((part) => part.type === "output_text")
         .map((part) => part.text)
-        .join("\\n");
-      if (answer) return res.json({ answer, mode: "ai" });
+        .join("\n");
+      if (answer) {
+        await saveConversation(answer);
+        return res.json({ answer, mode: "ai" });
+      }
     } catch (error) {
       console.error("JITS assistant request failed:", error.message);
+      try { await saveConversation("The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline."); } catch (saveError) { return next(saveError); }
       return res.status(502).json({ message: "The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline." });
     }
   }
@@ -140,6 +164,7 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
   else if (/campus|library|lab|laborator|hostel|transport|facility/.test(q)) answer = "Explore the Campus Life section for the facilities and campus information published on the website. For availability and timings of a specific facility, please confirm with the campus office.";
   else if (/notice|event|news|calendar/.test(q)) answer = "Please visit News & Notices for published college announcements and events.";
   else if (/contact|phone|call|number|address|location|where/.test(q)) answer = "You can call the campus helpline at +91 8718-223456. The website footer lists the campus location as Chennaraopet Road, Narsampet.";
+  try { await saveConversation(answer); } catch (error) { return next(error); }
   res.json({ answer, mode: "guide" });
 });
 
