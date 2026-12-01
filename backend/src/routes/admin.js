@@ -98,11 +98,31 @@ router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, 
   try {
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
-    const total = await Enquiry.countDocuments();
+    const filter = {};
+    const status = String(req.query.status || "all");
+    if (["new", "contacted", "closed"].includes(status)) filter.status = status;
+    const search = String(req.query.search || "").trim().slice(0, 100);
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { name: { $regex: escaped, $options: "i" } },
+        { email: { $regex: escaped, $options: "i" } },
+        { phone: { $regex: escaped, $options: "i" } },
+        { course: { $regex: escaped, $options: "i" } }
+      ];
+    }
+    const [total, summary] = await Promise.all([
+      Enquiry.countDocuments(filter),
+      Enquiry.aggregate([
+        { $group: { _id: "$status", count: { $sum: 1 } } }
+      ])
+    ]);
     const pages = Math.max(1, Math.ceil(total / limit));
     const page = Math.min(requestedPage, pages);
-    const items = await Enquiry.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit);
-    res.json({ items, total, page, pages, limit });
+    const items = await Enquiry.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
+    const counts = { total: summary.reduce((sum, row) => sum + row.count, 0), new: 0, contacted: 0, closed: 0 };
+    for (const row of summary) if (Object.prototype.hasOwnProperty.call(counts, row._id)) counts[row._id] = row.count;
+    res.json({ items, total, page, pages, limit, counts });
   } catch (error) { next(error); }
 });
 router.patch("/enquiries/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
