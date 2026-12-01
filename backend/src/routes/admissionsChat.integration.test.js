@@ -114,6 +114,11 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(crmData.counts.total, 2, "CRM summary counts should include all enquiry records");
     assert.equal(crmData.counts.new, 1);
     assert.equal(crmData.counts.closed, 1);
+    const invalidEnquiryStatus = await fetch(`${base}/admin/enquiries/${(await Enquiry.findOne({ email: enquiryEmails[0] }))._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ status: "admitted" }) });
+    assert.equal(invalidEnquiryStatus.status, 400, "unsupported enquiry statuses should return a validation response");
+    const validEnquiryStatus = await fetch(`${base}/admin/enquiries/${(await Enquiry.findOne({ email: enquiryEmails[0] }))._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ status: "contacted" }) });
+    assert.equal(validEnquiryStatus.status, 200);
+    assert.equal((await validEnquiryStatus.json()).item.status, "contacted");
     const crmRegexSafe = await fetch(`${base}/admin/enquiries?search=%5B&status=all`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(crmRegexSafe.status, 200, "search input containing regex metacharacters must be treated literally");
 
