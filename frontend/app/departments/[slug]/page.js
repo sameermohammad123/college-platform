@@ -386,7 +386,7 @@ export default function DepartmentDetailPage() {
 
             <div className="mt-6 pt-6 border-t border-[#14231F]/10">
               <p className="text-xs text-ink/80 italic leading-relaxed">
-                \"{dept.hod?.message}\"
+                &ldquo;{dept.hod?.message}&rdquo;
               </p>
             </div>
 
