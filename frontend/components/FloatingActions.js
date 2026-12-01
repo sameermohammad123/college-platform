@@ -28,6 +28,8 @@ export default function FloatingActions() {
   const setMessages = view === "live-chat" ? setLiveMessages : setAiMessages;
   const [sessionId, setSessionId] = useState("");
   const [visitorDetails, setVisitorDetails] = useState({ name: "", email: "", phone: "" });
+  const [contactVerified, setContactVerified] = useState(false);
+  const [contactError, setContactError] = useState("");
   const [draft, setDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   
@@ -46,10 +48,14 @@ export default function FloatingActions() {
       window.sessionStorage.setItem("jits_chat_session", id);
     }
     setSessionId(id);
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem("jits_chat_visitor") || "null");
+      if (saved?.name && saved?.email && saved?.phone) { setVisitorDetails(saved); setContactVerified(true); }
+    } catch {}
   }, []);
 
   useEffect(() => {
-    if (view !== "live-chat" || !sessionId) return;
+    if (view !== "live-chat" || !sessionId || !contactVerified) return;
     let active = true;
     const syncThread = async () => {
       try {
@@ -62,15 +68,30 @@ export default function FloatingActions() {
     syncThread();
     const timer = setInterval(syncThread, 2500);
     return () => { active = false; clearInterval(timer); };
-  }, [view, sessionId]);
+  }, [view, sessionId, contactVerified]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, chatLoading]);
 
+  function saveContactDetails() {
+    const name = visitorDetails.name.trim();
+    const email = visitorDetails.email.trim().toLowerCase();
+    const phone = visitorDetails.phone.trim();
+    if (name.length < 2) return setContactError("Please enter your full name.");
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return setContactError("Please enter a valid email address.");
+    if (!/^[+0-9() -]{8,18}$/.test(phone)) return setContactError("Please enter a valid phone number.");
+    const details = { name, email, phone };
+    setVisitorDetails(details);
+    window.sessionStorage.setItem("jits_chat_visitor", JSON.stringify(details));
+    setContactVerified(true);
+    setContactError("");
+  }
+
   async function sendMessage(text = draft) {
     const question = text.trim();
     if (!question || chatLoading) return;
+    if (!contactVerified) { setChatError("Please provide your name, email and phone number to start chatting."); return; }
     const activeSessionId = sessionId || window.sessionStorage.getItem("jits_chat_session") || (window.crypto?.randomUUID?.() || `jits-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     window.sessionStorage.setItem("jits_chat_session", activeSessionId);
     setSessionId(activeSessionId);
@@ -207,18 +228,28 @@ export default function FloatingActions() {
               <div ref={bottomRef} />
             </div>
             <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="border-t border-[#E6E3DA] bg-white p-3">
-              <details className="mb-2 rounded-xl border border-[#E8E4D9] bg-[#FBFAF7] px-3 py-2">
-                <summary className="cursor-pointer text-[10px] font-semibold text-[#68756D]">Add your contact details (optional)</summary>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <input aria-label="Your name" value={visitorDetails.name} onChange={e=>setVisitorDetails({...visitorDetails,name:e.target.value})} placeholder="Your name" maxLength={120} className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2 text-xs outline-none focus:border-[#B99A5C]"/>
-                  <input aria-label="Your email" type="email" value={visitorDetails.email} onChange={e=>setVisitorDetails({...visitorDetails,email:e.target.value})} placeholder="Email address" maxLength={160} className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2 text-xs outline-none focus:border-[#B99A5C]"/>
-                  <input aria-label="Your phone" type="tel" value={visitorDetails.phone} onChange={e=>setVisitorDetails({...visitorDetails,phone:e.target.value})} placeholder="Phone number" maxLength={30} className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2 text-xs outline-none focus:border-[#B99A5C] sm:col-span-2"/>
+              {!contactVerified ? (
+                <div className="mb-2 rounded-2xl border border-[#D8C49A] bg-[#FFF9EA] p-3">
+                  <p className="text-xs font-semibold text-[#314238]">Before you start chatting</p>
+                  <p className="mt-1 text-[10px] leading-4 text-[#68756D]">Please provide your contact details. All three fields are required for both JITS AI Assistant and Admissions Live Chat.</p>
+                  <div className="mt-3 grid gap-2">
+                    <input required aria-label="Your full name" value={visitorDetails.name} onChange={e=>setVisitorDetails({...visitorDetails,name:e.target.value})} placeholder="Full name *" maxLength={120} autoComplete="name" className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#B99A5C]"/>
+                    <input required aria-label="Your email" type="email" value={visitorDetails.email} onChange={e=>setVisitorDetails({...visitorDetails,email:e.target.value})} placeholder="Email address *" maxLength={160} autoComplete="email" className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#B99A5C]"/>
+                    <input required aria-label="Your phone" type="tel" pattern="[+0-9() -]{8,18}" value={visitorDetails.phone} onChange={e=>setVisitorDetails({...visitorDetails,phone:e.target.value})} placeholder="Phone number *" maxLength={30} autoComplete="tel" className="min-w-0 rounded-lg border border-[#E2DED3] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#B99A5C]"/>
+                    {contactError && <p role="alert" className="text-[10px] text-red-700">{contactError}</p>}
+                    <button type="button" onClick={saveContactDetails} className="w-full rounded-full bg-[#15372E] px-4 py-2.5 text-xs font-semibold text-white">Save details & start chatting</button>
+                  </div>
+                  <p className="mt-2 text-[9px] text-[#929A92]">Your details are used by JITS to respond to your query.</p>
                 </div>
-                <p className="mt-1 text-[9px] text-[#929A92]">Only shared with the JITS team to respond to your question.</p>
-              </details>
+              ) : (
+                <div className="mb-2 flex items-center justify-between rounded-xl border border-[#DCE7DC] bg-[#F4F8F2] px-3 py-2">
+                  <span className="text-[10px] font-semibold text-[#365744]">Contact details saved · {visitorDetails.name}</span>
+                  <button type="button" onClick={()=>{setContactVerified(false);setContactError("");}} className="text-[10px] font-semibold text-[#8A6B32]">Edit</button>
+                </div>
+              )}
               <div className="flex items-center gap-2 rounded-full border border-[#DCD9CF] bg-[#FBFAF7] p-1.5 pl-4 focus-within:border-[#B99A5C]">
-                <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={view === "live-chat" ? "Message admissions staff…" : "Ask a basic JITS question…"} maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B]" />
-                <button type="submit" disabled={!draft.trim() || chatLoading} aria-label="Send message" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#15372E] text-[#D7B875] transition hover:bg-[#244C3F] disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button>
+                <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={!contactVerified} placeholder={!contactVerified ? "Enter contact details to start…" : view === "live-chat" ? "Message admissions staff…" : "Ask a JITS website question…"} maxLength={1200} className="min-w-0 flex-1 bg-transparent py-2 text-xs text-[#24362D] outline-none placeholder:text-[#9AA29B] disabled:cursor-not-allowed disabled:opacity-50" />
+                <button type="submit" disabled={!contactVerified || !draft.trim() || chatLoading} aria-label="Send message" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#15372E] text-[#D7B875] transition hover:bg-[#244C3F] disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button>
               </div>
               <p className="mt-2 text-center text-[9px] text-[#929A92]">{view === "live-chat" ? "Messages go directly to admissions staff. Replies refresh automatically." : "Need admission, course or fee details? Use Live Admissions Chat from the support menu."}</p>
             </form>
