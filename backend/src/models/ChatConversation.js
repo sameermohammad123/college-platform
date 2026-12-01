@@ -1,0 +1,17 @@
+import mongoose from "mongoose";
+
+const chatMessageSchema = new mongoose.Schema({
+  role: { type: String, enum: ["user", "assistant"], required: true },
+  content: { type: String, required: true, maxlength: 2000 },
+  createdAt: { type: Date, default: Date.now }
+}, { _id: false });
+
+const chatConversationSchema = new mongoose.Schema({
+  sessionId: { type: String, required: true, unique: true, index: true },
+  messages: { type: [chatMessageSchema], default: [] },
+  status: { type: String, enum: ["new", "in_progress", "resolved"], default: "new", index: true },
+  lastMessageAt: { type: Date, default: Date.now, index: true },
+  source: { type: String, default: "website" }
+}, { timestamps: true });
+
+export default mongoose.model("ChatConversation", chatConversationSchema);
