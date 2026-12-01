@@ -133,20 +133,7 @@ The website showcases academic departments, faculty profiles, campus facilities,
 Do not invent course fees, admission deadlines, cutoffs, accreditation status, placement statistics, hostel availability, scholarships, transport details or policies. If the answer is not present in the supplied knowledge, say the admissions office must confirm it and offer the enquiry form or helpline.
 `;
 
-  const saveConversation = async (answer) => {
-    await ChatConversation.findOneAndUpdate(
-      { sessionId },
-      {
-        $push: { messages: { $each: [
-          { role: "user", content: message },
-          { role: "assistant", content: String(answer).slice(0, 2000) }
-        ] } },
-        $set: { lastMessageAt: new Date(), ...(visitor.name || visitor.email || visitor.phone ? { visitor } : {}) },
-        $setOnInsert: { source: "website", status: "new" }
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-  };
+
 
   if (process.env.OPENAI_API_KEY) {
     try {
@@ -171,8 +158,7 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
       const data = await response.json();
       if (!response.ok) {
         console.error("JITS assistant provider error:", data?.error?.message || response.status);
-        const fallback = "The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline.";
-        await saveConversation(fallback);
+        const fallback = "The AI assistant is temporarily unavailable. Please try again later or use Live Admissions Chat for help.";
         return res.status(502).json({ message: fallback });
       }
       const answer = data.output_text || (data.output || [])
@@ -181,28 +167,25 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
         .map((part) => part.text)
         .join("\n");
       if (answer) {
-        await saveConversation(answer);
         return res.json({ answer, mode: "ai" });
       }
     } catch (error) {
       console.error("JITS assistant request failed:", error.message);
-      try { await saveConversation("The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline."); } catch (saveError) { return next(saveError); }
-      return res.status(502).json({ message: "The assistant is temporarily unavailable. Please use Quick Enquiry or call the campus helpline." });
+      return res.status(502).json({ message: "The AI assistant is temporarily unavailable. Please use Live Admissions Chat for help." });
     }
   }
 
   const q = message.toLowerCase();
+  if (/fee|tuition|scholarship|payment|admission|apply|application|seat|eligib|cut.?off|course|branch|department|program|programme|b.?tech|m.?tech|mba|jcpn|jips|hostel|transport/.test(q)) {
+    return res.json({ answer: "That needs an official answer from our admissions team. Please close this assistant and choose Live Admissions Chat. They can help with courses, admission process, eligibility, fees, scholarships and seat availability.", mode: "handoff" });
+  }
   let answer = "I can help with general JITS website information. For exact fees, eligibility, deadlines or other official details, please submit a Quick Enquiry or call +91 8718-223456 so the college team can confirm.";
   if (/hello|hi|hey|good morning|good evening/.test(q)) answer = "Hello! Welcome to JITS. I can guide you through academics, faculty, placements, campus life and admission enquiries. What would you like to know?";
-  else if (/course|branch|department|program|programme|b.?tech|m.?tech|mba|jcpn|jips/.test(q)) answer = "You can explore the Colleges & Academics section for the programmes and departments listed on the JITS website. For current intake, eligibility and course availability, please confirm through Quick Enquiry or call +91 8718-223456.";
-  else if (/admission|apply|application|join|seat|eligib|cut.?off/.test(q)) answer = "For admission guidance, use the Apply Now button or Quick Enquiry form. Share your name, phone number, email and preferred programme; the admissions team can confirm eligibility, seats and the current process.";
-  else if (/fee|tuition|scholarship|payment/.test(q)) answer = "The website assistant does not have a verified current fee or scholarship schedule. Please submit a Quick Enquiry or call +91 8718-223456 for the official details.";
   else if (/placement|company|package|recruit/.test(q)) answer = "Visit the Placements section for the placement highlights published on the JITS website. For the latest verified company, package and drive information, please contact the college team.";
   else if (/faculty|teacher|professor|lecturer/.test(q)) answer = "You can browse faculty profiles in the Faculty section. For academic queries, use the Student / Faculty Login portal where available, or contact the college office.";
   else if (/campus|library|lab|laborator|hostel|transport|facility/.test(q)) answer = "Explore the Campus Life section for the facilities and campus information published on the website. For availability and timings of a specific facility, please confirm with the campus office.";
   else if (/notice|event|news|calendar/.test(q)) answer = "Please visit News & Notices for published college announcements and events.";
   else if (/contact|phone|call|number|address|location|where/.test(q)) answer = "You can call the campus helpline at +91 8718-223456. The website footer lists the campus location as Chennaraopet Road, Narsampet.";
-  try { await saveConversation(answer); } catch (error) { return next(error); }
   res.json({ answer, mode: "guide" });
 });
 
