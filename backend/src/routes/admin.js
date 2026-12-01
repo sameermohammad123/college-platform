@@ -4,6 +4,7 @@ import Event from "../models/Event.js";
 import Enquiry from "../models/Enquiry.js";
 import Notice from "../models/Notice.js";
 import ChatConversation from "../models/ChatConversation.js";
+import Admin from "../models/Admin.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 
 const router = Router();
@@ -126,6 +127,13 @@ router.delete("/enquiries", requireRole("super_admin"), async (req, res, next) =
 });
 
 
+router.get("/assistant-staff", requireRole("super_admin", "editor"), async (req, res, next) => {
+  try {
+    const items = await Admin.find({ active: true }).select("name email role").sort({ name: 1 }).lean();
+    res.json({ items });
+  } catch (error) { next(error); }
+});
+
 router.get("/assistant-conversations", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -144,7 +152,13 @@ router.patch("/assistant-conversations/:id", requireRole("super_admin", "editor"
   try {
     const status = req.body?.status;
     if (!["new", "in_progress", "resolved"].includes(status)) return res.status(400).json({ message: "Choose a valid conversation status." });
-    const item = await ChatConversation.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
+    const update = { status };
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, "assignedTo")) {
+      const assignedTo = req.body.assignedTo || null;
+      if (assignedTo && !await Admin.exists({ _id: assignedTo, active: true })) return res.status(400).json({ message: "Choose an active staff member." });
+      update.assignedTo = assignedTo;
+    }
+    const item = await ChatConversation.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true }).populate("assignedTo", "name email role");
     if (!item) return res.status(404).json({ message: "Conversation not found" });
     res.json({ item });
   } catch (error) { next(error); }
