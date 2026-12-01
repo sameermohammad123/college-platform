@@ -156,6 +156,7 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor"), asy
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
     const filter = {};
+    if (req.query.channel) filter.channel = String(req.query.channel).slice(0, 30);
     if (["new", "in_progress", "resolved"].includes(req.query.status)) filter.status = req.query.status;
     if (req.query.assignedTo === "unassigned") filter.assignedTo = null;
     else if (req.query.assignedTo) filter.assignedTo = req.query.assignedTo;
