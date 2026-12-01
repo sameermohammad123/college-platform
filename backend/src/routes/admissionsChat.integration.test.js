@@ -11,6 +11,8 @@ import Enquiry from "../models/Enquiry.js";
 import Facility from "../models/Facility.js";
 import Event from "../models/Event.js";
 import Notice from "../models/Notice.js";
+import Faculty from "../models/Faculty.js";
+import Placement from "../models/Placement.js";
 import PortalUser from "../models/PortalUser.js";
 import FacultyRecord from "../models/FacultyRecord.js";
 import publicRoutes from "../routes/public.js";
@@ -49,6 +51,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const facilityName = `CI CSE Laboratory ${Date.now()}`;
   const eventSlug = `ci-event-${Date.now()}`;
   const noticeSlug = `ci-notice-${Date.now()}`;
+  const facultyTestName = `CI Faculty ${Date.now()}`;
+  const placementTestName = `CI Placement ${Date.now()}`;
 
   try {
     await ChatConversation.deleteMany({ sessionId });
@@ -112,6 +116,32 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(visitorData.messages.length, 2);
     assert.equal(visitorData.messages[1].role, "staff");
     assert.equal(visitorData.messages[1].content, "Hello, our admissions team can help you.");
+
+    const createdFacultyResponse = await fetch(`${base}/admin/faculty`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: facultyTestName, department: "CSE", designation: "Assistant Professor", status: "active", approved: false }) });
+    assert.equal(createdFacultyResponse.status, 201);
+    const createdFacultyContent = (await createdFacultyResponse.json()).item;
+    const publicFacultyHidden = await fetch(`${base}/public/faculty?department=CSE`);
+    assert.equal(publicFacultyHidden.status, 200);
+    assert.ok(!(await publicFacultyHidden.json()).items.some(item => item._id === createdFacultyContent._id), "unapproved faculty profiles must not be public");
+    const facultyPublished = await fetch(`${base}/admin/faculty/${createdFacultyContent._id}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ approved: true }) });
+    assert.equal(facultyPublished.status, 200);
+    assert.ok((await (await fetch(`${base}/public/faculty?department=CSE`)).json()).items.some(item => item._id === createdFacultyContent._id));
+    const facultyDeleted = await fetch(`${base}/admin/faculty/${createdFacultyContent._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(facultyDeleted.status, 200);
+    assert.equal(await Faculty.exists({ _id: createdFacultyContent._id }), null);
+
+    const createdPlacementResponse = await fetch(`${base}/admin/placements`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ studentName: placementTestName, department: "CSE", batch: "2026", company: "CI Technologies", packageLpa: 12, published: true, verified: false }) });
+    assert.equal(createdPlacementResponse.status, 201);
+    const createdPlacement = (await createdPlacementResponse.json()).item;
+    const publicPlacementHidden = await fetch(`${base}/public/placements?department=CSE`);
+    assert.equal(publicPlacementHidden.status, 200);
+    assert.ok(!(await publicPlacementHidden.json()).items.some(item => item._id === createdPlacement._id), "unverified placements must not be public");
+    const verifiedPlacement = await fetch(`${base}/admin/placements/${createdPlacement._id}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ verified: true }) });
+    assert.equal(verifiedPlacement.status, 200);
+    assert.ok((await (await fetch(`${base}/public/placements?department=CSE`)).json()).items.some(item => item._id === createdPlacement._id));
+    const deletedPlacement = await fetch(`${base}/admin/placements/${createdPlacement._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(deletedPlacement.status, 200);
+    assert.equal(await Placement.exists({ _id: createdPlacement._id }), null);
 
     const createdEventResponse = await fetch(`${base}/admin/events`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ title: "CI Integration Event", slug: eventSlug, category: "Academic", summary: "Test event", published: true }) });
     assert.equal(createdEventResponse.status, 201);
@@ -230,6 +260,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     await Facility.deleteMany({ name: facilityName });
     await Event.deleteMany({ slug: eventSlug });
     await Notice.deleteMany({ slug: noticeSlug });
+    await Faculty.deleteMany({ name: facultyTestName });
+    await Placement.deleteMany({ studentName: placementTestName });
     if (facultyUser) { await FacultyRecord.deleteMany({ faculty: facultyUser._id }); await PortalUser.deleteOne({ _id: facultyUser._id }); }
     if (studentUser) await PortalUser.deleteOne({ _id: studentUser._id });
     if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
