@@ -22,23 +22,30 @@ router.post("/login", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-
 router.post("/faculty/register", async (req,res,next)=>{
  try {
-  const {name,email,mobile,password}=req.body;
-  if(!name||!email||!mobile||!password||String(password).length<8) return res.status(400).json({message:"Name, email, mobile and password (minimum 8 characters) are required"});
-  if(await PortalUser.findOne({email:String(email).toLowerCase().trim()})) return res.status(409).json({message:"An account already exists for this email"});
-  const user=await PortalUser.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),role:"faculty"});
-  const token=jwt.sign({sub:user._id.toString(),role:user.role,kind:"portal"},process.env.JWT_SECRET,{expiresIn:"1d"});
-  res.status(201).json({token,user:{id:user._id,name:user.name,email:user.email,role:user.role}});
+  const name=String(req.body?.name||"").trim().slice(0,120);
+  const email=String(req.body?.email||"").trim().toLowerCase();
+  const mobile=String(req.body?.mobile||"").trim();
+  const password=String(req.body?.password||"");
+  if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[+\d][\d\s()-]{7,19}$/.test(mobile)||password.length<8) {
+    return res.status(400).json({message:"Enter your name, a valid email, mobile number and password (minimum 8 characters)."});
+  }
+  if(await PortalUser.findOne({email})) return res.status(409).json({message:"An account already exists for this email"});
+  await PortalUser.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),role:"faculty",facultyApproval:"pending",active:false});
+  res.status(201).json({message:"Your faculty registration has been submitted. The JITS administrator must approve your account before you can sign in.",pendingApproval:true});
  } catch(error){next(error);}
 });
+
 router.post("/portal/login",async(req,res,next)=>{
  try {
   const {email,password,role}=req.body;
   if(!email||!password||!["student","faculty"].includes(role)) return res.status(400).json({message:"Choose a portal and enter email and password"});
   const user=await PortalUser.findOne({email:String(email).toLowerCase().trim(),role});
-  if(!user||!user.active||!(await bcrypt.compare(password,user.passwordHash))) return res.status(401).json({message:"Invalid credentials or account is inactive"});
+  if(!user||!(await bcrypt.compare(password,user.passwordHash))) return res.status(401).json({message:"Invalid email or password"});
+  if(role==="faculty"&&user.facultyApproval==="pending") return res.status(403).json({message:"Your faculty account is awaiting administrator approval."});
+  if(role==="faculty"&&user.facultyApproval==="rejected") return res.status(403).json({message:"Your faculty registration was not approved. Please contact the college administrator."});
+  if(!user.active) return res.status(403).json({message:"Your account is inactive. Please contact the college administration."});
   const token=jwt.sign({sub:user._id.toString(),role:user.role,kind:"portal"},process.env.JWT_SECRET,{expiresIn:"1d"});
   res.json({token,user:{id:user._id,name:user.name,email:user.email,role:user.role}});
  } catch(error){next(error);}
