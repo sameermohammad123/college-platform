@@ -109,8 +109,8 @@ router.post("/assistant-conversations/:sessionId/messages", async (req, res, nex
       { sessionId },
       {
         $push: { messages: { role: "user", content } },
-        $set: { lastMessageAt: new Date(), ...(visitor.name || visitor.email || visitor.phone ? { visitor } : {}) },
-        $setOnInsert: { source: "website", channel: "admissions", status: "new" }
+        $set: { channel: "admissions", source: "website", lastMessageAt: new Date(), ...(visitor.name || visitor.email || visitor.phone ? { visitor } : {}) },
+        $setOnInsert: { status: "new" }
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
