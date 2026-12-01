@@ -13,6 +13,9 @@ export default function AdminPage() {
   const [events,setEvents] = useState([]);
   const [enquiries,setEnquiries] = useState([]);
   const [conversations,setConversations] = useState([]);
+  const [assistantStaff,setAssistantStaff] = useState([]);
+  const [chatSearch,setChatSearch] = useState("");
+  const [chatStatusFilter,setChatStatusFilter] = useState("all");
   const [conversationMeta,setConversationMeta] = useState({ total: 0, page: 1, pages: 1, limit: 30 });
   const [enquiryMeta,setEnquiryMeta] = useState({ total: 0, page: 1, pages: 1, limit: 50 });
   const [enquirySearch,setEnquirySearch] = useState("");
@@ -31,15 +34,16 @@ export default function AdminPage() {
       apiRequest("/admin/departments",{headers}),
       apiRequest("/admin/events",{headers}),
       apiRequest("/admin/enquiries?page=1&limit=50",{headers}),
-      apiRequest("/admin/assistant-conversations?page=1&limit=30",{headers})
-    ]).then(([s,d,e,q,ch])=>{setStats(s);setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});})
+      apiRequest("/admin/assistant-conversations?page=1&limit=30",{headers}),
+      apiRequest("/admin/assistant-staff",{headers})
+    ]).then(([s,d,e,q,ch,staff])=>{setStats(s);setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});setAssistantStaff(staff.items||[]);})
       .catch(err=>{setError(err.message);if(err.message.includes("token")||err.message.includes("Authentication")){localStorage.removeItem("jits_admin_token");router.replace("/admin/login");}});
   },[router]);
 
   async function refresh() {
     const headers={Authorization:`Bearer ${token}`};
-    const [d,e,q,s,ch]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?page=${conversationMeta.page}&limit=30`,{headers})]);
-    setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setStats(s);setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});
+    const [d,e,q,s,ch,staff]=await Promise.all([apiRequest("/admin/departments",{headers}),apiRequest("/admin/events",{headers}),apiRequest(`/admin/enquiries?page=${enquiryMeta.page}&limit=50`,{headers}),apiRequest("/admin/dashboard",{headers}),apiRequest(`/admin/assistant-conversations?page=${conversationMeta.page}&limit=30`,{headers}),apiRequest("/admin/assistant-staff",{headers})]);
+    setDepartments(d.items);setEvents(e.items);setEnquiries(q.items);setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});setStats(s);setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});setAssistantStaff(staff.items||[]);
   }
   async function addDepartment(e){e.preventDefault();try{await apiRequest("/admin/departments",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(draft)});setDraft({name:"",slug:"",shortName:"",description:""});await refresh();}catch(err){setError(err.message);}}
   async function addEvent(e){e.preventDefault();try{await apiRequest("/admin/events",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(eventDraft)});setEventDraft({title:"",slug:"",category:"Campus",summary:"",published:false});await refresh();}catch(err){setError(err.message);}}
@@ -106,19 +110,26 @@ export default function AdminPage() {
       <div className="rounded-2xl border border-emerald-100 bg-white p-5"><p className="text-sm text-[#68756D]">Resolved on this page</p><p className="mt-3 text-3xl font-semibold text-[#172D25]">{conversations.filter(x=>x.status==="resolved").length}</p></div>
     </div>
     <div className="overflow-hidden rounded-2xl border border-[#E5E7E1] bg-white shadow-sm">
-      <div className="border-b border-[#E9EBE5] p-5"><h2 className="text-xl font-semibold text-[#172D25]">Website assistant conversations</h2><p className="mt-1 text-xs text-[#78847B]">Visitor messages and assistant replies are saved here for staff follow-up.</p></div>
+      <div className="flex flex-col gap-3 border-b border-[#E9EBE5] p-5 md:flex-row md:items-center md:justify-between">
+        <div><h2 className="text-xl font-semibold text-[#172D25]">Chat &amp; Support Inbox</h2><p className="mt-1 text-xs text-[#78847B]">Visitor messages, contact details and staff follow-up in one place.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <label className="flex min-w-[210px] items-center gap-2 rounded-xl border border-[#DDE2DA] px-3 py-2"><Search size={15}/><input value={chatSearch} onChange={e=>setChatSearch(e.target.value)} placeholder="Search chats or contact..." className="w-full text-xs outline-none"/></label>
+          <select value={chatStatusFilter} onChange={e=>setChatStatusFilter(e.target.value)} className="rounded-xl border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="all">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select>
+        </div>
+      </div>
       {conversations.length===0?<div className="px-5 py-16 text-center"><MessageSquare className="mx-auto text-[#9AA39B]" size={26}/><p className="mt-3 font-medium text-[#35473C]">No chat conversations yet</p><p className="mt-1 text-xs text-[#879188]">New messages sent to JITS Smart Assistant will appear here.</p></div>:<div className="divide-y divide-[#EDF0EA]">
-        {conversations.map(chat=><details key={chat._id} className="group p-5">
+        {conversations.filter(chat=>(chatStatusFilter==="all"||chat.status===chatStatusFilter)&&[chat.visitor?.name,chat.visitor?.email,chat.visitor?.phone,...(chat.messages||[]).map(m=>m.content)].some(v=>String(v||"").toLowerCase().includes(chatSearch.toLowerCase()))).map(chat=><details key={chat._id} className="group p-5">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EFF3EE] text-[#24483A]"><MessageSquare size={17}/></span>
-            <span className="min-w-0 flex-1"><strong className="block text-sm text-[#1C3028]">{chat.messages?.find(m=>m.role==="user")?.content||"Visitor conversation"}</strong><small className="mt-1 block text-xs text-[#879188]">{chat.messages?.filter(m=>m.role==="user").length||0} visitor messages · {new Date(chat.lastMessageAt||chat.updatedAt).toLocaleString()}</small></span>
-            <span className="rounded-full border border-[#E5E7E1] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#68756D]">{chat.status?.replace("_"," ")||"new"}</span>
-            <ChevronDown size={16} className="text-[#879188] transition group-open:rotate-180"/>
+            <span className="min-w-0 flex-1"><strong className="block text-sm text-[#1C3028]">{chat.visitor?.name||chat.messages?.find(m=>m.role==="user")?.content||"Website visitor"}</strong><small className="mt-1 block text-xs text-[#879188]">{chat.visitor?.email||"No email shared"} · {chat.visitor?.phone||"No phone shared"} · {chat.messages?.filter(m=>m.role==="user").length||0} messages · {new Date(chat.lastMessageAt||chat.updatedAt).toLocaleString()}</small></span>
+            <span className="rounded-full border border-[#E5E7E1] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#68756D]">{chat.status?.replace("_"," ")||"new"}</span><ChevronDown size={16} className="text-[#879188] transition group-open:rotate-180"/>
           </summary>
           <div className="ml-0 mt-4 space-y-3 rounded-xl bg-[#F8F9F5] p-4 md:ml-[52px]">
-            {(chat.messages||[]).map((m,i)=><div key={i} className={m.role==="user"?"ml-auto max-w-[88%] rounded-xl bg-[#17372D] p-3 text-white":"max-w-[88%] rounded-xl border border-[#E5E7E1] bg-white p-3 text-[#26352D]"}><p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-65">{m.role==="user"?"Visitor":"JITS Assistant"}</p><p className="whitespace-pre-wrap text-xs leading-5">{m.content}</p></div>)}
+            <div className="grid gap-2 rounded-xl border border-[#E5E7E1] bg-white p-3 text-xs sm:grid-cols-3"><p><span className="block text-[10px] uppercase text-[#879188]">Visitor</span><strong>{chat.visitor?.name||"Not provided"}</strong></p><p><span className="block text-[10px] uppercase text-[#879188]">Email</span>{chat.visitor?.email?<a className="font-semibold text-[#8A7047]" href={`mailto:${chat.visitor.email}`}>{chat.visitor.email}</a>:"Not provided"}</p><p><span className="block text-[10px] uppercase text-[#879188]">Phone</span>{chat.visitor?.phone?<a className="font-semibold text-[#8A7047]" href={`tel:${chat.visitor.phone}`}>{chat.visitor.phone}</a>:"Not provided"}</p></div>
+            {(chat.messages||[]).map((m,i)=><div key={i} className={m.role==="user"?"ml-auto max-w-[88%] rounded-xl bg-[#17372D] p-3 text-white":"max-w-[88%] rounded-xl border border-[#E5E7E1] bg-white p-3 text-[#26352D]"}><p className="mb-1 text-[10px] font-bold uppercase tracking-wider opacity-65">{m.role==="user"?"Visitor":"JITS Assistant"}</p><p className="whitespace-pre-wrap text-xs leading-5">{m.content}</p><p className="mt-1 text-right text-[9px] opacity-50">{m.createdAt?new Date(m.createdAt).toLocaleString():""}</p></div>)}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E6DE] pt-3">
-              <label className="text-xs font-semibold text-[#53675B]">Follow-up status <select value={chat.status||"new"} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:e.target.value})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label>
+              <div className="flex flex-wrap gap-2"><label className="text-xs font-semibold text-[#53675B]">Status <select value={chat.status||"new"} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:e.target.value})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label>
+              <label className="text-xs font-semibold text-[#53675B]">Assign to <select value={chat.assignedTo?._id||chat.assignedTo||""} onChange={async e=>{try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status:chat.status||"new",assignedTo:e.target.value||null})});await refresh();}catch(err){setError(err.message);}}} className="ml-2 max-w-[190px] rounded-lg border border-[#DDE2DA] bg-white px-3 py-2 text-xs"><option value="">Unassigned</option>{assistantStaff.map(person=><option key={person._id} value={person._id}>{person.name} · {person.role}</option>)}</select></label></div>
               <button type="button" onClick={async()=>{if(!confirm("Permanently delete this chat conversation?"))return;try{await apiRequest(`/admin/assistant-conversations/${chat._id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"><Trash2 size={14}/> Delete conversation</button>
             </div>
           </div>
