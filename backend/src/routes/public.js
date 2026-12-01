@@ -82,6 +82,11 @@ router.post("/assistant", async (req, res, next) => {
   const message = String(req.body?.message || "").trim().slice(0, 1200);
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
   const sessionId = String(req.body?.sessionId || "").trim().slice(0, 100);
+  const visitor = {
+    name: String(req.body?.visitor?.name || "").trim().slice(0, 120),
+    email: String(req.body?.visitor?.email || "").trim().toLowerCase().slice(0, 160),
+    phone: String(req.body?.visitor?.phone || "").trim().slice(0, 30)
+  };
   if (!message) return res.status(400).json({ message: "Please enter a question." });
   if (!sessionId) return res.status(400).json({ message: "Chat session is missing. Please refresh and try again." });
 
@@ -103,7 +108,7 @@ Do not invent course fees, admission deadlines, cutoffs, accreditation status, p
           { role: "user", content: message },
           { role: "assistant", content: String(answer).slice(0, 2000) }
         ] } },
-        $set: { lastMessageAt: new Date() },
+        $set: { lastMessageAt: new Date(), ...(visitor.name || visitor.email || visitor.phone ? { visitor } : {}) },
         $setOnInsert: { source: "website", status: "new" }
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }
