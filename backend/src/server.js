@@ -18,8 +18,28 @@ import { notFound, errorHandler } from "./middleware/errorHandler.js";
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const trustProxyHops = process.env.TRUST_PROXY ?? "0";
+if (!/^\\d+$/.test(trustProxyHops)) {
+  throw new Error("TRUST_PROXY must be a non-negative integer (use 1 only behind one trusted proxy)");
+}
+app.set("trust proxy", Number(trustProxyHops));
+
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (process.env.NODE_ENV === "production") {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET === "replace_with_a_long_random_secret") {
+    throw new Error("Production requires a unique JWT_SECRET of at least 32 characters");
+  }
+  if (allowedOrigins.length === 0 || allowedOrigins.some((origin) => origin.includes("localhost"))) {
+    throw new Error("Production CLIENT_ORIGIN must contain the deployed frontend origin(s), not localhost");
+  }
+}
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(",") || "http://localhost:3000" }));
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
 app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));

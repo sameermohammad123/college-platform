@@ -56,6 +56,19 @@ npm run dev
 
 Open http://localhost:3000. The backend health check is http://localhost:5001/api/health (unless `PORT` is overridden).
 
+## Local and staging release checks
+
+After starting MongoDB and both applications, run:
+```bash
+curl --fail http://localhost:5001/api/health
+curl --fail http://localhost:3000/about
+cd backend && MONGODB_URI=mongodb://127.0.0.1:27017/jits_college_test npm test
+cd ../frontend && npm run build
+```
+Use a dedicated test database; never run tests against production data.
+
+For staging/production, configure `NODE_ENV=production`, a unique `JWT_SECRET` of at least 32 characters, the staging/production `MONGODB_URI`, and exact deployed frontend origin(s) in comma-separated `CLIENT_ORIGIN`. Set `TRUST_PROXY=1` only when the app is behind exactly one trusted reverse proxy; otherwise leave it at `0`. The API rejects production startup with a weak JWT secret or localhost CORS origin. Verify the deployed API with `curl --fail https://YOUR-STAGING-API/api/health`, then exercise login, admissions chat/enquiries, admin CRUD, faculty approval, student portal, attendance review and uploads using staging-only data. Verify MongoDB backup and restore before production launch.
+
 ## Main routes
 - `/` Home (redirects to About)
 - `/about` About JITS
