@@ -9,6 +9,7 @@ import ChatConversation from "../models/ChatConversation.js";
 import Department from "../models/Department.js";
 import Enquiry from "../models/Enquiry.js";
 import Facility from "../models/Facility.js";
+import College from "../models/College.js";
 import Event from "../models/Event.js";
 import Notice from "../models/Notice.js";
 import Faculty from "../models/Faculty.js";
@@ -49,6 +50,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   const enquiryMarker = `JITSCRM${Date.now()}`;
   const enquiryEmails = [`${enquiryMarker.toLowerCase()}-new@example.test`, `${enquiryMarker.toLowerCase()}-closed@example.test`];
   const facilityName = `CI CSE Laboratory ${Date.now()}`;
+  const collegeCode = `CIT${Date.now().toString().slice(-7)}`;
   const eventSlug = `ci-event-${Date.now()}`;
   const noticeSlug = `ci-notice-${Date.now()}`;
   const facultyTestName = `CI Faculty ${Date.now()}`;
@@ -116,6 +118,17 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(visitorData.messages.length, 2);
     assert.equal(visitorData.messages[1].role, "staff");
     assert.equal(visitorData.messages[1].content, "Hello, our admissions team can help you.");
+
+    const createdCollegeResponse = await fetch(`${base}/admin/colleges`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Engineering College", code: collegeCode, category: "engineering", description: "Integration test college", active: true }) });
+    assert.equal(createdCollegeResponse.status, 201);
+    const createdCollege = (await createdCollegeResponse.json()).item;
+    assert.ok((await (await fetch(`${base}/public/colleges`)).json()).items.some(item => item._id === createdCollege._id));
+    const deactivateCollege = await fetch(`${base}/admin/colleges/${createdCollege._id}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ active: false }) });
+    assert.equal(deactivateCollege.status, 200);
+    assert.ok(!(await (await fetch(`${base}/public/colleges`)).json()).items.some(item => item._id === createdCollege._id));
+    const deleteCollege = await fetch(`${base}/admin/colleges/${createdCollege._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(deleteCollege.status, 200);
+    assert.equal(await College.exists({ _id: createdCollege._id }), null);
 
     const createdFacultyResponse = await fetch(`${base}/admin/faculty`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: facultyTestName, department: "CSE", designation: "Assistant Professor", status: "active", approved: false }) });
     assert.equal(createdFacultyResponse.status, 201);
@@ -302,6 +315,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     await Department.deleteMany({ slug: testSlug });
     await Enquiry.deleteMany({ email: { $in: enquiryEmails } });
     await Facility.deleteMany({ name: facilityName });
+    await College.deleteMany({ code: collegeCode });
     await Event.deleteMany({ slug: eventSlug });
     await Notice.deleteMany({ slug: noticeSlug });
     await Faculty.deleteMany({ name: facultyTestName });
