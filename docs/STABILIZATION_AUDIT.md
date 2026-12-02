@@ -23,6 +23,11 @@ GitHub Actions workflow runs on this branch execute:
 
 The latest completed workflow runs should be checked on the branch Actions page before merging or pulling. A passing build and integration suite do not replace live browser testing against the user's deployment environment.
 
+## Additional workflow hardening (combined phases review)
+
+- Approved faculty attendance deletion now recalculates the affected students' subject attendance from the remaining approved records, preventing stale percentages after a faculty member removes a record.
+- Student-account deletion now returns a clear `404` when the requested student does not exist instead of reporting a successful deletion.
+
 ## Remaining pre-release checks
 
 1. Run the site locally or in a staging deployment and manually inspect actual visual rendering, touch targets, typography, images and navigation at phone, tablet and desktop widths. Automated smoke checks catch runtime errors and horizontal overflow but cannot replace human visual review.
