@@ -104,9 +104,20 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal((await staffResolve.json()).item.status, "resolved");
 
 
-    const reply = await fetch(`${base}/admin/assistant-conversations/${conversation._id}/messages`, {
+    const previousOwnerReply = await fetch(`${base}/admin/assistant-conversations/${conversation._id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ message: "This reply should be denied after reassignment." })
+    });
+    assert.equal(previousOwnerReply.status, 403, "staff must not reply after a conversation is assigned to another staff member");
+    const previousOwnerInbox = await fetch(`${base}/admin/assistant-conversations?channel=admissions`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    assert.ok(!(await previousOwnerInbox.json()).items.some(item => item._id === conversation._id.toString()), "staff inbox must hide conversations assigned to another staff member");
+
+    const reply = await fetch(`${base}/admin/assistant-conversations/${conversation._id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${staffToken}` },
       body: JSON.stringify({ message: "Hello, our admissions team can help you." })
     });
     assert.equal(reply.status, 201);

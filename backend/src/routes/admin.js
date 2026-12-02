@@ -201,7 +201,9 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor", "adm
   try {
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
-    const filter = req.admin.role === "admissions_staff" ? { channel: "admissions" } : {};
+    const filter = req.admin.role === "admissions_staff"
+      ? { channel: "admissions", $and: [{ $or: [{ assignedTo: null }, { assignedTo: req.admin._id }] }] }
+      : {};
     if (req.query.channel) {
       const requestedChannel = String(req.query.channel).slice(0, 30);
       if (req.admin.role === "admissions_staff" && requestedChannel !== "admissions") {
@@ -215,11 +217,14 @@ router.get("/assistant-conversations", requireRole("super_admin", "editor", "adm
     const search = String(req.query.search || "").trim().slice(0, 100);
     if (search) {
       const safe = [...search].map((char) => ".^$*+?()[]{}|\\ ".trim().includes(char) ? "\\" + char : char).join("");
-      filter.$or = [
-        { "visitor.name": { $regex: safe, $options: "i" } },
-        { "visitor.email": { $regex: safe, $options: "i" } },
-        { "visitor.phone": { $regex: safe, $options: "i" } },
-        { "messages.content": { $regex: safe, $options: "i" } }
+      filter.$and = [
+        ...(filter.$and || []),
+        { $or: [
+          { "visitor.name": { $regex: safe, $options: "i" } },
+          { "visitor.email": { $regex: safe, $options: "i" } },
+          { "visitor.phone": { $regex: safe, $options: "i" } },
+          { "messages.content": { $regex: safe, $options: "i" } }
+        ] }
       ];
     }
     const total = await ChatConversation.countDocuments(filter);
@@ -237,8 +242,9 @@ router.post("/assistant-conversations/:id/messages", requireRole("super_admin", 
     if (!content) return res.status(400).json({ message: "Please enter a reply." });
     const conversation = await ChatConversation.findById(req.params.id);
     if (!conversation) return res.status(404).json({ message: "Conversation not found." });
-    if (req.admin.role === "admissions_staff" && conversation.channel !== "admissions") {
-      return res.status(403).json({ message: "Admissions staff can only reply to admissions conversations." });
+    if (req.admin.role === "admissions_staff" &&
+      (conversation.channel !== "admissions" || (conversation.assignedTo && conversation.assignedTo.toString() !== req.admin._id.toString()))) {
+      return res.status(403).json({ message: "This conversation is assigned to another staff member or is outside your access." });
     }
     const item = await ChatConversation.findOneAndUpdate(
       { _id: conversation._id, channel: "admissions" },
@@ -267,8 +273,9 @@ router.patch("/assistant-conversations/:id", requireRole("super_admin", "editor"
     }
     const conversation = await ChatConversation.findById(req.params.id);
     if (!conversation) return res.status(404).json({ message: "Conversation not found" });
-    if (req.admin.role === "admissions_staff" && conversation.channel !== "admissions") {
-      return res.status(403).json({ message: "Admissions staff can only update admissions conversations." });
+    if (req.admin.role === "admissions_staff" &&
+      (conversation.channel !== "admissions" || (conversation.assignedTo && conversation.assignedTo.toString() !== req.admin._id.toString()))) {
+      return res.status(403).json({ message: "This conversation is assigned to another staff member or is outside your access." });
     }
     Object.assign(conversation, update);
     const item = await conversation.save();

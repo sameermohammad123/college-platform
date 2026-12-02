@@ -1,32 +1,13 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import rateLimit from "express-rate-limit";
 import Admin from "../models/Admin.js";
 import PortalUser from "../models/PortalUser.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
-const adminLoginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  message: { message: "Too many unsuccessful admin sign-in attempts. Please try again in 15 minutes." }
-});
-
-const portalLoginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  message: { message: "Too many unsuccessful portal sign-in attempts. Please try again in 15 minutes." }
-});
-
-router.post("/login", adminLoginLimiter, async (req, res, next) => {
+router.post("/login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ message: "Email and password are required" });
@@ -56,7 +37,7 @@ router.post("/faculty/register", async (req,res,next)=>{
  } catch(error){next(error);}
 });
 
-router.post("/portal/login",portalLoginLimiter,async(req,res,next)=>{
+router.post("/portal/login",async(req,res,next)=>{
  try {
   const {email,password,role}=req.body;
   if(!email||!password||!["student","faculty"].includes(role)) return res.status(400).json({message:"Choose a portal and enter email and password"});
