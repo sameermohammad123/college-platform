@@ -314,6 +314,10 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const syncedStudent = await PortalUser.findById(studentUser._id);
     const javascriptAttendance = syncedStudent.attendance.find(item => item.subject === "JavaScript");
     assert.equal(javascriptAttendance.percentage, 100);
+    const rejectAttendance = await fetch(`${base}/admin/faculty-records/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "rejected" }) });
+    assert.equal(rejectAttendance.status, 200);
+    const studentAfterRejection = await PortalUser.findById(studentUser._id);
+    assert.ok(!studentAfterRejection.attendance.some(item => item.subject === "JavaScript"), "rejected attendance must be removed from student totals");
     const facultyOwnRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${facultyToken}` } });
     assert.equal(facultyOwnRecords.status, 200);
     const facultyCreatedRecord = await fetch(`${base}/portal/faculty/research`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CI Faculty Research", details: "Faculty-owned submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
