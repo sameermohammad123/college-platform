@@ -94,11 +94,11 @@ router.delete("/notices/:id", requireRole("super_admin"), async (req, res, next)
   } catch (error) { next(error); }
 });
 
-router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, next) => {
+router.get("/enquiries", requireRole("super_admin", "editor", "admissions_staff"), async (req, res, next) => {
   try {
     const requestedPage = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
-    const filter = {};
+    const filter = req.admin.role === "admissions_staff" ? { assignedTo: req.admin._id } : {};
     const status = String(req.query.status || "all");
     if (["new", "contacted", "closed"].includes(status)) filter.status = status;
     const search = String(req.query.search || "").trim().slice(0, 100);
@@ -119,20 +119,41 @@ router.get("/enquiries", requireRole("super_admin", "editor"), async (req, res, 
     ]);
     const pages = Math.max(1, Math.ceil(total / limit));
     const page = Math.min(requestedPage, pages);
-    const items = await Enquiry.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
+    const items = await Enquiry.find(filter).populate("assignedTo", "name email role").populate("notes.createdBy", "name role").sort({ followUpAt: 1, createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean();
     const counts = { total: summary.reduce((sum, row) => sum + row.count, 0), new: 0, contacted: 0, closed: 0 };
     for (const row of summary) if (Object.prototype.hasOwnProperty.call(counts, row._id)) counts[row._id] = row.count;
     res.json({ items, total, page, pages, limit, counts });
   } catch (error) { next(error); }
 });
-router.patch("/enquiries/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
+router.patch("/enquiries/:id", requireRole("super_admin", "editor", "admissions_staff"), async (req, res, next) => {
   try {
-    const status = String(req.body?.status || "");
-    if (!["new", "contacted", "closed"].includes(status)) {
-      return res.status(400).json({ message: "Choose a valid enquiry status." });
+    const status = req.body?.status;
+    const hasStatus = Object.prototype.hasOwnProperty.call(req.body || {}, "status");
+    const hasAssignment = Object.prototype.hasOwnProperty.call(req.body || {}, "assignedTo");
+    const hasFollowUp = Object.prototype.hasOwnProperty.call(req.body || {}, "followUpAt");
+    const note = String(req.body?.note || "").trim().slice(0, 2000);
+    if (hasStatus && !["new", "contacted", "closed"].includes(status)) return res.status(400).json({ message: "Choose a valid enquiry status." });
+    if (req.admin.role === "admissions_staff" && hasAssignment) return res.status(403).json({ message: "Admissions staff cannot reassign enquiries." });
+    if (hasAssignment && req.body.assignedTo) {
+      const assignee = await Admin.findOne({ _id: req.body.assignedTo, active: true, role: "admissions_staff" }).select("_id");
+      if (!assignee) return res.status(400).json({ message: "Choose an active admissions staff member." });
     }
-    const item = await Enquiry.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
-    if (!item) return res.status(404).json({ message: "Enquiry not found" });
+    let followUpAt;
+    if (hasFollowUp && req.body.followUpAt) {
+      followUpAt = new Date(req.body.followUpAt);
+      if (Number.isNaN(followUpAt.getTime())) return res.status(400).json({ message: "Enter a valid follow-up date." });
+    }
+    const scope = { _id: req.params.id };
+    if (req.admin.role === "admissions_staff") scope.assignedTo = req.admin._id;
+    const item = await Enquiry.findOne(scope);
+    if (!item) return res.status(404).json({ message: "Enquiry not found or not assigned to your account." });
+    if (hasStatus) item.status = status;
+    if (hasAssignment) item.assignedTo = req.body.assignedTo || null;
+    if (hasFollowUp) item.followUpAt = req.body.followUpAt ? followUpAt : null;
+    if (note) item.notes.push({ text: note, createdBy: req.admin._id });
+    await item.save();
+    await item.populate("assignedTo", "name email role");
+    await item.populate("notes.createdBy", "name role");
     res.json({ item });
   } catch (error) { next(error); }
 });
