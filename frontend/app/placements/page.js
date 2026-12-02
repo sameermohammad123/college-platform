@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { apiRequest } from "../../lib/api";
 import { Award, Building2, GraduationCap } from "lucide-react";
 
@@ -26,8 +27,10 @@ export default function PlacementsPage() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#F7F6F0] text-[#14231F]">
-      <section className="bg-[#10251E] py-20 text-white sm:py-24 md:py-32">
-        <div className="container-wide">
+      <section className="relative isolate overflow-hidden bg-[#10251E] py-20 text-white sm:py-24 md:py-32">
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-36 h-[440px] w-[440px] rounded-full border border-[#D8BD8A]/25" animate={{ rotate: 360 }} transition={{ duration: 48, repeat: Infinity, ease: "linear" }} />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/20" animate={{ rotate: -360, scale: [1, 1.05, 1] }} transition={{ rotate: { duration: 34, repeat: Infinity, ease: "linear" }, scale: { duration: 8, repeat: Infinity, ease: "easeInOut" } }} />
+        <div className="container-wide relative z-10">
           <p className="eyebrow text-[#D8BD8A]">JITS · Career pathways</p>
           <h1 className="mt-7 max-w-4xl text-4xl leading-tight tracking-tight sm:text-5xl md:text-7xl">
             Talent meets <i className="font-serif font-normal text-[#D8BD8A]">opportunity.</i>
