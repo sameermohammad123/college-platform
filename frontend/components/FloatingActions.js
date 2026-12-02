@@ -22,6 +22,7 @@ const SUGGESTIONS = [
 
 export default function FloatingActions() {
   const [view, setView] = useState(null);
+  const panelRootRef = useRef(null);
   const [aiMessages, setAiMessages] = useState([HELLO]);
   const [liveMessages, setLiveMessages] = useState([{ role: "assistant", content: "You are now connected to JITS Admissions Live Chat. Send your admission-related question and our team will reply here." }]);
   const messages = view === "live-chat" ? liveMessages : aiMessages;
@@ -40,6 +41,15 @@ export default function FloatingActions() {
   const [errorMsg, setErrorMsg] = useState("");
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (view !== "menu") return;
+    const closeOnOutsideClick = (event) => {
+      if (panelRootRef.current && !panelRootRef.current.contains(event.target)) setView(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [view]);
 
   useEffect(() => {
     let id = window.sessionStorage.getItem("jits_chat_session");
@@ -152,7 +162,7 @@ export default function FloatingActions() {
 
   return (
     <>
-      <div className="fixed bottom-6 right-6 z-[1200] flex flex-col items-end gap-3">
+      <div ref={panelRootRef} className="fixed bottom-6 right-6 z-[1200] flex flex-col items-end gap-3">
         {view === "menu" && (
           <div className="w-[min(340px,calc(100vw-32px))] overflow-hidden rounded-[24px] border border-[#D9D7CE] bg-white p-3 shadow-[0_24px_80px_rgba(15,35,29,.22)] animate-in fade-in slide-in-from-bottom-3 duration-200">
             <div className="rounded-[18px] bg-[#15372E] p-4 text-white">
@@ -167,11 +177,6 @@ export default function FloatingActions() {
               <button onClick={() => setView("assistant")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#15372E] text-[#D7B875]"><Bot className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">JITS Smart Assistant</strong><small className="text-xs text-[#748078]">Basic JITS information and website help</small></span>
-                <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
-              </button>
-              <button onClick={() => setView("live-chat")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#15372E] text-[#D7B875]"><MessageSquare className="h-5 w-5" /></span>
-                <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Live Admissions Chat</strong><small className="text-xs text-[#748078]">Message the admissions team directly</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
               </button>
               <button onClick={() => { setView("enquiry"); setSubmitted(false); }} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
