@@ -43,6 +43,9 @@ test("visitor message reaches admissions staff and staff reply returns to visito
   let admin;
   let superAdmin;
   let secondAdmissionsStaff;
+  let editorAdmin;
+  let inactiveAdmin;
+  let otherFacultyUser;
   let facultyUser;
   let studentUser;
   let pendingFacultyUser;
@@ -68,6 +71,25 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const token = jwt.sign({ sub: admin._id.toString(), role: admin.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
     superAdmin = await Admin.create({ name: "JITS Test Super Admin", email: `jits-super-test-${Date.now()}@example.test`, passwordHash: await bcrypt.hash("test-password-123", 4), role: "super_admin", active: true });
     const adminToken = jwt.sign({ sub: superAdmin._id.toString(), role: superAdmin.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
+
+    const admissionsAdminCrudDenied = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(admissionsAdminCrudDenied.status, 403, "admissions staff cannot access academic content administration");
+    const admissionsFacultyApprovalsDenied = await fetch(`${base}/admin/faculty-applications`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(admissionsFacultyApprovalsDenied.status, 403, "admissions staff cannot approve faculty accounts");
+
+    editorAdmin = await Admin.create({ name: "CI Test Editor", email: `jits-editor-${Date.now()}@example.test`, passwordHash: await bcrypt.hash("test-password-123", 4), role: "editor", active: true });
+    const editorToken = jwt.sign({ sub: editorAdmin._id.toString(), role: editorAdmin.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    const editorCanReadDepartments = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${editorToken}` } });
+    assert.equal(editorCanReadDepartments.status, 200, "editors can access content administration");
+    const editorCannotDeleteAllEnquiries = await fetch(`${base}/admin/enquiries`, { method: "DELETE", headers: { Authorization: `Bearer ${editorToken}` } });
+    assert.equal(editorCannotDeleteAllEnquiries.status, 403, "editors cannot perform super-admin-only destructive actions");
+    const editorCannotApproveFaculty = await fetch(`${base}/admin/faculty-applications`, { headers: { Authorization: `Bearer ${editorToken}` } });
+    assert.equal(editorCannotApproveFaculty.status, 403, "editors cannot approve faculty registrations");
+
+    inactiveAdmin = await Admin.create({ name: "CI Inactive Admin", email: `jits-inactive-${Date.now()}@example.test`, passwordHash: await bcrypt.hash("test-password-123", 4), role: "super_admin", active: false });
+    const inactiveToken = jwt.sign({ sub: inactiveAdmin._id.toString(), role: inactiveAdmin.role }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    const inactiveAdminDenied = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${inactiveToken}` } });
+    assert.equal(inactiveAdminDenied.status, 401, "inactive admin accounts cannot access protected routes");
     const visitor = { name: "Test Visitor", email: "visitor@example.com", phone: "+91 98765 43210" };
 
     const sent = await fetch(`${base}/public/assistant-conversations/${sessionId}/messages`, {
@@ -310,6 +332,11 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(approveRecord.status, 200);
     assert.equal((await FacultyRecord.findById(facultyRecord._id)).status, "approved");
     const facultyToken = jwt.sign({ sub: facultyUser._id.toString(), role: "faculty", kind: "portal" }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    otherFacultyUser = await PortalUser.create({ name: "CI Other Faculty", email: `jits-other-faculty-${Date.now()}@example.test`, mobile: "+919876543212", passwordHash: await bcrypt.hash("test-password-123", 4), role: "faculty", facultyApproval: "approved", active: true });
+    const otherFacultyToken = jwt.sign({ sub: otherFacultyUser._id.toString(), role: "faculty", kind: "portal" }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    const otherFacultyRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${otherFacultyToken}` } });
+    assert.equal(otherFacultyRecords.status, 200);
+    assert.ok(!(await otherFacultyRecords.json()).items.some(item => item._id === facultyRecord._id.toString()), "faculty members cannot read another faculty member's submissions");
     const editedRecord = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Updated CI Research Submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
     assert.equal(editedRecord.status, 200);
     const facultyProfileUpdate = await fetch(`${base}/portal/faculty/profile`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ designation: "Assistant Professor", department: "CSE", bio: "Computer science educator", teachingVideo: "https://example.com/demo" }) });
@@ -372,6 +399,9 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     if (pendingFacultyUser) await PortalUser.deleteOne({ _id: pendingFacultyUser._id });
     if (admin) await Admin.deleteOne({ _id: admin._id });
     if (secondAdmissionsStaff) await Admin.deleteOne({ _id: secondAdmissionsStaff._id });
+    if (editorAdmin) await Admin.deleteOne({ _id: editorAdmin._id });
+    if (inactiveAdmin) await Admin.deleteOne({ _id: inactiveAdmin._id });
+    if (otherFacultyUser) await PortalUser.deleteOne({ _id: otherFacultyUser._id });
     if (superAdmin) await Admin.deleteOne({ _id: superAdmin._id });
     await new Promise(resolve => server.close(resolve));
     await mongoose.disconnect();
