@@ -19,7 +19,7 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const trustProxyHops = process.env.TRUST_PROXY ?? "0";
-if (!/^\\d+$/.test(trustProxyHops)) {
+if (!/^[0-9]+$/.test(trustProxyHops)) {
   throw new Error("TRUST_PROXY must be a non-negative integer (use 1 only behind one trusted proxy)");
 }
 app.set("trust proxy", Number(trustProxyHops));
