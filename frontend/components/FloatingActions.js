@@ -189,7 +189,7 @@ export default function FloatingActions() {
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Placement Highlights</strong><small className="text-xs text-[#748078]">Explore placements & career support</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
               </Link>
-              <Link href="/gallery" onClick={closePanel} className="flex items-center gap-3 rounded-2xl p-3 transition hover:bg-[#F3F5F1]">
+              <Link href="/campus-life" onClick={closePanel} className="flex items-center gap-3 rounded-2xl p-3 transition hover:bg-[#F3F5F1]">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F3F5F1] text-[#15372E]"><MapPin className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Campus Showcase</strong><small className="text-xs text-[#748078]">Explore labs and campus facilities</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
