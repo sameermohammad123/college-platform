@@ -327,6 +327,23 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(createdFacultyRecord.faculty, facultyUser._id.toString());
 
     assert.equal((await FacultyRecord.findById(facultyRecord._id)).status, "pending", "editing an approved record must return it to pending review");
+
+    // Repeated failed admin sign-in attempts are throttled.
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const failedLogin = await fetch(`${base}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: `unknown-${attempt}@example.test`, password: "incorrect-password" })
+      });
+      assert.equal(failedLogin.status, 401, "the first ten failed admin sign-in attempts should return the normal credential error");
+    }
+    const throttledLogin = await fetch(`${base}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "another-unknown@example.test", password: "incorrect-password" })
+    });
+    assert.equal(throttledLogin.status, 429, "the eleventh failed admin sign-in attempt should be rate limited");
+    assert.match((await throttledLogin.json()).message, /Too many unsuccessful admin sign-in attempts/);
   } finally {
     await ChatConversation.deleteMany({ sessionId });
     await Department.deleteMany({ slug: testSlug });
