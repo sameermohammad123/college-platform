@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import Department from "../models/Department.js";
 import Event from "../models/Event.js";
 import Enquiry from "../models/Enquiry.js";
@@ -10,6 +11,30 @@ import Placement from "../models/Placement.js";
 import Facility from "../models/Facility.js";
 
 const router = Router();
+
+const enquirySubmissionLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many enquiry submissions. Please try again later." }
+});
+
+const liveChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "You're sending messages too quickly. Please wait a little before trying again." }
+});
+
+const assistantLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "The JITS assistant is receiving too many requests. Please try again shortly." }
+});
 
 router.get("/site", (req, res) => {
   res.json({
@@ -71,7 +96,7 @@ router.get("/notices/:slug", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/enquiries", async (req, res, next) => {
+router.post("/enquiries", enquirySubmissionLimiter, async (req, res, next) => {
   try {
     const { name, email, phone, course, message } = req.body;
     if (!name || !email || !phone) return res.status(400).json({ message: "Name, email and phone are required" });
@@ -98,7 +123,7 @@ router.get("/assistant-conversations/:sessionId", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/assistant-conversations/:sessionId/messages", async (req, res, next) => {
+router.post("/assistant-conversations/:sessionId/messages", liveChatLimiter, async (req, res, next) => {
   try {
     const sessionId = String(req.params.sessionId || "").trim();
     const content = String(req.body?.message || "").trim().slice(0, 2000);
@@ -127,7 +152,7 @@ router.post("/assistant-conversations/:sessionId/messages", async (req, res, nex
   } catch (error) { next(error); }
 });
 
-router.post("/assistant", async (req, res) => {
+router.post("/assistant", assistantLimiter, async (req, res) => {
   const message = String(req.body?.message || "").trim().slice(0, 1200);
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
   const visitor = req.body?.visitor || {};

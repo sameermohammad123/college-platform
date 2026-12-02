@@ -17,6 +17,14 @@ const adminLoginLimiter = rateLimit({
   message: { message: "Too many unsuccessful admin sign-in attempts. Please try again in 15 minutes." }
 });
 
+const facultyRegistrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many faculty registration attempts. Please try again later." }
+});
+
 const portalLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -41,7 +49,7 @@ router.post("/login", adminLoginLimiter, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/faculty/register", async (req,res,next)=>{
+router.post("/faculty/register", facultyRegistrationLimiter, async (req,res,next)=>{
  try {
   const name=String(req.body?.name||"").trim().slice(0,120);
   const email=String(req.body?.email||"").trim().toLowerCase();
