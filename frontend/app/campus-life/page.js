@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../../lib/api";
 import { BookOpen, FlaskConical, MapPin, Play, SlidersHorizontal } from "lucide-react";
 
@@ -17,7 +17,7 @@ export default function CampusLifePage() {
   const [selected, setSelected] = useState("All");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
 
-  async function loadFacilities() {
+  const loadFacilities = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -28,9 +28,9 @@ export default function CampusLifePage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { loadFacilities(); }, []);
+  useEffect(() => { loadFacilities(); }, [loadFacilities]);
 
   const departments = useMemo(() => [
     "All departments",
