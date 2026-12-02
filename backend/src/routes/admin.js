@@ -1,5 +1,8 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
 import Department from "../models/Department.js";
 import Event from "../models/Event.js";
 import Enquiry from "../models/Enquiry.js";
@@ -9,6 +12,20 @@ import Admin from "../models/Admin.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 
 const router = Router();
+const uploadsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../uploads");
+
+async function removeManagedUpload(value) {
+  if (typeof value !== "string" || !value.trim()) return;
+  try {
+    const pathname = new URL(value, "http://localhost").pathname;
+    if (!pathname.startsWith("/uploads/")) return;
+    const filename = path.basename(pathname);
+    if (!filename || filename !== pathname.slice("/uploads/".length)) return;
+    const target = path.resolve(uploadsRoot, filename);
+    if (!target.startsWith(uploadsRoot + path.sep)) return;
+    await fs.unlink(target).catch(() => {});
+  } catch { /* Ignore external or malformed attachment URLs. */ }
+}
 router.use(requireAuth);
 
 router.get("/dashboard", requireRole("super_admin", "editor"), async (req, res, next) => {
@@ -90,6 +107,7 @@ router.delete("/notices/:id", requireRole("super_admin"), async (req, res, next)
   try {
     const item = await Notice.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: "Notice not found" });
+    await removeManagedUpload(item.attachmentUrl);
     res.json({ message: "Notice deleted" });
   } catch (error) { next(error); }
 });

@@ -27,6 +27,7 @@ The latest completed workflow runs should be checked on the branch Actions page 
 
 - Approved faculty attendance deletion now recalculates the affected students' subject attendance from the remaining approved records, preventing stale percentages after a faculty member removes a record.
 - Student-account deletion now returns a clear `404` when the requested student does not exist instead of reporting a successful deletion.
+- Deleting a notice now also removes its locally managed uploaded attachment, while leaving external URLs and unrelated files untouched.
 
 ## Remaining pre-release checks
 
