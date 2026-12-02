@@ -1,70 +1,36 @@
-# JITS Stabilization Audit — Baseline
+# JITS Stabilization Audit — Implementation Status
 
 **Repository:** `sameermohammad123/college-platform`  
-**Baseline branch:** `main`  
-**Working branch:** `stabilization/phase-1-baseline`  
-**Review type:** GitHub source inspection (read-only review of application behavior; no live database or local runtime access)
+**Working branch:** `stabilization/phase-1-implementation`  
+**Review type:** GitHub source review plus automated GitHub Actions frontend build and MongoDB-backed integration tests.
 
-## Confirmed repository structure
+## Implemented and covered by automated tests
 
-- `frontend/`: Next.js 14 App Router, React 18, JavaScript, Tailwind CSS, Framer Motion and GSAP.
-- `backend/`: Express 4, Mongoose 8, JWT authentication, role middleware, upload routes and MongoDB models.
-- Public website routes include About, departments, admissions, campus life, faculty, news, placements and admin/portal entry points.
-- Backend data models include administrators, colleges, departments, enquiries, events, facilities, faculty, notices, placements, portal users, faculty records and chat conversations.
+- Admissions visitor chat: visitor message persistence, admissions inbox delivery, staff replies visible to the visitor, conversation assignment, staff status updates and role boundaries.
+- Admissions CRM: database-wide search, status filtering, global counts, assignment to active admissions staff, follow-up date, internal notes, and staff visibility limited to assigned enquiries.
+- Content CRUD: colleges, departments, events, notices, faculty, placements and facilities. Integration tests cover CRUD lifecycles for these resources and public visibility rules for active/published/approved/verified content.
+- Student portal: student registration through the admin endpoint, login, portal access, academic data updates, attendance/results/hall-ticket fields and role isolation.
+- Faculty portal: faculty self-registration, admin approval before login, profile updates, faculty module submissions, validation and pending-review behavior.
+- Upload validation: content-signature checks for supported upload types.
+- Public website: root route redirects to the cinematic About page; responsive and loading/error states have been improved for placements, campus facilities, faculty directory, notices and student portal. Mobile navigation has expanded-state and focus semantics.
 
-## Findings
+## Automated verification
 
-### P0 — Must verify before production
+GitHub Actions workflow runs on this branch execute:
+- Frontend production build.
+- Backend tests with a MongoDB service, including integration coverage.
 
-1. **No automated test suite or CI workflow is present in the repository tree.** A source review cannot prove that frontend builds or backend routes run successfully. Add repeatable build, lint and API smoke-test commands before feature expansion.
-2. **Authorization is coarse-grained.** The backend currently has `super_admin` and `editor` roles. Editor access includes broad content operations and student management, while the admissions support staff account is also created as an editor. Introduce least-privilege roles and test every protected route before using real student or admissions data.
-3. **Public admissions conversation access is keyed by a browser-generated session ID.** The public GET route returns messages for that ID without a separate visitor verification mechanism. Treat the ID as a bearer secret and add stronger, rate-limited visitor-session controls before production.
-4. **Upload validation needs hardening.** The general upload route checks filename extensions; profile-photo upload checks the supplied MIME type. Neither check alone verifies file content. Add content-signature validation, safe storage names, download/content headers and production object storage before accepting public-facing documents.
+The latest completed workflow runs should be checked on the branch Actions page before merging or pulling. A passing build and integration suite do not replace live browser testing against the user's deployment environment.
 
-### P1 — Reliability and correctness
+## Remaining pre-release checks
 
-1. **Admissions chat route wiring is internally consistent in the current source.** The visitor UI uses `/public/assistant-conversations/:sessionId`; Express mounts public routes at `/api/public`; the admin inbox uses `/admin/assistant-conversations?channel=admissions`. The backend writes `channel: "admissions"` on each visitor message. End-to-end delivery still requires a live test with the same running backend and MongoDB instance.
-2. **Dashboard chat totals are broader than the admissions inbox.** The dashboard count uses all `ChatConversation` documents, while the inbox filters to `channel=admissions`. Label or split these metrics to avoid confusing totals.
-3. **The README previously pointed to port 5000 for the health check, but the backend defaults to port 5001.** Corrected in this branch.
-4. **The frontend exposes a `lint` script (`next lint`), but the declared frontend devDependencies do not include ESLint.** Verify the lockfile and run lint; add the compatible ESLint packages/config only if the command currently fails.
-5. **There is no root package.json.** Install and run frontend/backend commands from their respective folders.
+1. Run the site locally or in a staging deployment and inspect actual rendering at phone, tablet and desktop widths. Source inspection and responsive utility classes cannot prove visual correctness on real devices.
+2. Verify the external campus image URLs and replace them with approved, owned JITS photographs where needed.
+3. Confirm all institutional facts, accreditation claims, programme lists, contact details, placement figures and staff profiles with JITS before public launch.
+4. Run a deployment smoke test against the intended production/staging API and MongoDB configuration.
+5. Review production security controls: HTTPS, secrets, rate limiting, backup/restore, upload storage, retention, monitoring and audit logs.
+6. Confirm that faculty-submitted attendance and other academic records are reviewed and that approved records are reflected in the appropriate student records where the college requires that integration.
 
-### P2 — Maintainability
+## Release guidance
 
-1. Some backend route and portal code is compressed into very long lines, making review and debugging harder. Reformat only when touching those files; avoid broad formatting-only churn.
-2. The root tree contains two unexpected empty files named `jits-college-backend@1.0.0` and `nodemon`. They are not imported by the application. Confirm their origin before deleting them.
-3. Add request validation schemas, structured logs with request IDs, health/readiness checks, database backup/restore procedures and accessibility checks.
-
-## Staged implementation plan
-
-### Stage 1 — Baseline and safe reliability
-- Correct setup documentation and health-check port.
-- Verify frontend install/build/lint and backend startup/health against a non-production database.
-- Add automated smoke tests and CI only after local commands are known to pass.
-- Preserve existing page routes, admin CRUD and chat behavior.
-
-### Stage 2 — Security and data integrity
-- Add least-privilege roles: super admin, admissions staff, content editor, placement officer and faculty.
-- Protect visitor chat sessions with scoped tokens, expiry and rate limiting.
-- Validate uploaded file contents, limits and storage behavior.
-- Add validation and audit logging for sensitive admin actions.
-
-### Stage 3 — Repair and verify existing workflows
-- Test enquiry submission and admin review.
-- Test admissions chat visitor → database → admin inbox → staff reply → visitor refresh.
-- Test faculty profiles, placements, notices, facilities and admin CRUD.
-- Test student/faculty login and portal access boundaries.
-
-### Stage 4 — Complete college platform
-- Build admissions CRM and application tracking.
-- Complete student academic workflows (attendance, results, timetable, hall tickets).
-- Complete faculty academic workflows with approval and publishing controls.
-- Add reports, notifications, backups and operational monitoring.
-
-### Stage 5 — Premium experience
-- Refine cinematic public pages, performance, responsive behavior, SEO, accessibility and verified institutional content.
-- Add real-time chat transport (e.g. WebSocket) only after HTTP delivery is reliable.
-
-## Verification still required
-
-This audit did not execute `npm install`, `npm run build`, `npm run lint`, start Express, connect to MongoDB, or perform browser/API end-to-end tests. Do not treat any workflow as production-verified until those checks pass on a test environment.
+Do not merge this branch into `main` or pull it into the local working copy until the latest branch workflow is green and the remaining staging/browser checks are completed. No production deployment or visual browser test is claimed by this source-level audit.
