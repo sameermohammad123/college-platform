@@ -14,13 +14,26 @@ function resolvePhoto(photo) {
 
 export default function FacultyPage() {
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("All");
   const [video, setVideo] = useState("");
 
-  useEffect(() => {
-    apiRequest("/public/faculty").then(r => setItems(r.items || [])).catch(() => setItems([]));
-  }, []);
+  async function loadFaculty() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await apiRequest("/public/faculty");
+      setItems(result.items || []);
+    } catch (err) {
+      setError(err.message || "Unable to load faculty profiles.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { loadFaculty(); }, []);
 
   const filtered = useMemo(() => items.filter(x =>
     (department === "All" || x.department === department) &&
@@ -42,7 +55,7 @@ export default function FacultyPage() {
         <div className="absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/15" />
         <div className="container-wide relative">
           <p className="eyebrow text-[#D8BD8A]">JITS · Academic community</p>
-          <h1 className="mt-7 max-w-4xl text-5xl tracking-[-0.05em] md:text-7xl">People who <i className="font-serif font-normal text-[#D8BD8A]">inspire.</i></h1>
+          <h1 className="mt-7 max-w-4xl text-4xl tracking-[-0.05em] sm:text-5xl md:text-7xl">People who <i className="font-serif font-normal text-[#D8BD8A]">inspire.</i></h1>
           <p className="mt-6 max-w-xl text-sm leading-7 text-white/65">Meet the educators, researchers and mentors who bring learning to life.</p>
           <div className="mt-10 flex flex-wrap gap-8 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.18em] text-white/55">
             <span>Academic excellence</span><span>Research & innovation</span><span>Student mentorship</span>
@@ -58,7 +71,7 @@ export default function FacultyPage() {
           <label className="flex w-full items-center gap-3 border border-[#E1E3DC] bg-white px-4 py-3 md:w-64"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search faculty" className="w-full bg-transparent text-sm outline-none"/></label>
         </div>
 
-        {filtered.length === 0 ? <div className="mt-12 border border-dashed border-[#D6D9D0] bg-white p-14 text-center"><UserRound className="mx-auto text-[#987C4E]"/><h2 className="mt-4 text-xl font-semibold">Faculty profiles will appear here</h2><p className="mt-2 text-sm text-[#68746D]">Approved and active faculty profiles are published by the administration.</p></div> :
+        {loading ? <div className="mt-12 grid gap-8 sm:grid-cols-2 xl:grid-cols-3" aria-label="Loading faculty profiles">{[1,2,3].map(value=><div key={value} className="h-[390px] animate-pulse rounded-[28px] border bg-white p-8"><div className="mx-auto h-32 w-32 rounded-full bg-[#E6E9E2]"/><div className="mx-auto mt-7 h-4 w-2/3 bg-[#E6E9E2]"/><div className="mx-auto mt-4 h-3 w-1/2 bg-[#E6E9E2]"/></div>)}</div> : error ? <div className="mt-12 border border-red-200 bg-white p-8 text-center"><p role="alert" className="text-sm text-red-700">{error}</p><button type="button" onClick={loadFaculty} className="mt-4 border border-[#17372D] px-4 py-2.5 text-xs font-bold">Try again</button></div> : filtered.length === 0 ? <div className="mt-12 border border-dashed border-[#D6D9D0] bg-white p-10 text-center sm:p-14"><UserRound className="mx-auto text-[#987C4E]"/><h2 className="mt-4 text-xl font-semibold">{items.length ? "No matching faculty profiles" : "Faculty profiles will appear here"}</h2><p className="mt-2 text-sm text-[#68746D]">{items.length ? "Try another name or department filter." : "Approved and active faculty profiles are published by the administration."}</p></div> :
           <div className="mt-12 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((f, index) => {
               const photo = resolvePhoto(f.photo);
