@@ -19,12 +19,13 @@
 GitHub Actions workflow runs on this branch execute:
 - Frontend production build.
 - Backend tests with a MongoDB service, including integration coverage.
+- Playwright Chromium smoke checks for the homepage redirect, mobile navigation, route rendering and horizontal overflow at mobile, tablet and desktop viewport widths.
 
 The latest completed workflow runs should be checked on the branch Actions page before merging or pulling. A passing build and integration suite do not replace live browser testing against the user's deployment environment.
 
 ## Remaining pre-release checks
 
-1. Run the site locally or in a staging deployment and inspect actual rendering at phone, tablet and desktop widths. Source inspection and responsive utility classes cannot prove visual correctness on real devices.
+1. Run the site locally or in a staging deployment and manually inspect actual visual rendering, touch targets, typography, images and navigation at phone, tablet and desktop widths. Automated smoke checks catch runtime errors and horizontal overflow but cannot replace human visual review.
 2. Verify the external campus image URLs and replace them with approved, owned JITS photographs where needed.
 3. Confirm all institutional facts, accreditation claims, programme lists, contact details, placement figures and staff profiles with JITS before public launch.
 4. Run a deployment smoke test against the intended production/staging API and MongoDB configuration.
