@@ -283,7 +283,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(await Facility.exists({ _id: createdFacility._id }), null);
 
     const studentEmail = `jits-student-test-${Date.now()}@example.test`;
-    const createStudentResponse = await fetch(`${base}/admin/students`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Student", email: studentEmail, mobile: "+919876543210", password: "student-password-123", rollNumber: "CI-STUDENT-001", department: "CSE", semester: "M.Tech II-I" }) });
+    const createStudentResponse = await fetch(`${base}/admin/students`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Student", email: studentEmail, mobile: "+919876543210", password: "student-password-123", rollNumber: "CI-STUDENT-UPDATED", department: "CSE", semester: "M.Tech II-I" }) });
     assert.equal(createStudentResponse.status, 201);
     studentUser = await PortalUser.findOne({ email: studentEmail });
     const studentLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentUser.email, password: "student-password-123", role: "student" }) });
@@ -354,7 +354,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal((await facultyProfileUpdate.json()).user.designation, "Assistant Professor");
     const invalidAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Incomplete attendance", data: { subject: "JavaScript" } }) });
     assert.equal(invalidAttendanceSubmission.status, 400, "faculty attendance submissions must validate required fields");
-    const validAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CSE A2 JavaScript attendance", data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-STUDENT-001", status: "present" }] } }) });
+    const validAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CSE A2 JavaScript attendance", data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-STUDENT-UPDATED", status: "present" }] } }) });
     assert.equal(validAttendanceSubmission.status, 201);
     assert.equal((await validAttendanceSubmission.json()).item.status, "pending");
     const attendanceRecord = await FacultyRecord.findOne({ faculty: facultyUser._id, module: "attendance", title: "CSE A2 JavaScript attendance" });
@@ -364,7 +364,7 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const syncedStudent = await PortalUser.findById(studentUser._id);
     const javascriptAttendance = syncedStudent.attendance.find(item => item.subject === "JavaScript");
     assert.equal(javascriptAttendance.percentage, 100);
-    const editedAttendance = await fetch(`${base}/portal/faculty/attendance/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-STUDENT-001", status: "absent" }] } }) });
+    const editedAttendance = await fetch(`${base}/portal/faculty/attendance/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-STUDENT-UPDATED", status: "absent" }] } }) });
     assert.equal(editedAttendance.status, 200);
     assert.equal((await editedAttendance.json()).item.status, "pending", "editing approved attendance must return it to review");
     const studentAfterAttendanceEdit = await PortalUser.findById(studentUser._id);
