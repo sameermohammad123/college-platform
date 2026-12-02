@@ -354,6 +354,15 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const syncedStudent = await PortalUser.findById(studentUser._id);
     const javascriptAttendance = syncedStudent.attendance.find(item => item.subject === "JavaScript");
     assert.equal(javascriptAttendance.percentage, 100);
+    const editedAttendance = await fetch(`${base}/portal/faculty/attendance/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-STUDENT-001", status: "absent" }] } }) });
+    assert.equal(editedAttendance.status, 200);
+    assert.equal((await editedAttendance.json()).item.status, "pending", "editing approved attendance must return it to review");
+    const studentAfterAttendanceEdit = await PortalUser.findById(studentUser._id);
+    assert.ok(!studentAfterAttendanceEdit.attendance.some(item => item.subject === "JavaScript"), "editing approved attendance must remove its old contribution until reapproved");
+    const approveEditedAttendance = await fetch(`${base}/admin/faculty-records/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "approved" }) });
+    assert.equal(approveEditedAttendance.status, 200);
+    const studentAfterReapproval = await PortalUser.findById(studentUser._id);
+    assert.equal(studentAfterReapproval.attendance.find(item => item.subject === "JavaScript").percentage, 0, "reapproved edited attendance must recalculate the student percentage");
     const rejectAttendance = await fetch(`${base}/admin/faculty-records/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "rejected" }) });
     assert.equal(rejectAttendance.status, 200);
     const studentAfterRejection = await PortalUser.findById(studentUser._id);
