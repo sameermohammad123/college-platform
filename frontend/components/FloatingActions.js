@@ -179,6 +179,11 @@ export default function FloatingActions() {
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">JITS Smart Assistant</strong><small className="text-xs text-[#748078]">Basic JITS information and website help</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
               </button>
+              <button onClick={() => setView("live-chat")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#15372E] text-[#D7B875]"><MessageSquare className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Live Admissions Chat</strong><small className="text-xs text-[#748078]">Message the admissions team directly</small></span>
+                <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
+              </button>
               <button onClick={() => { setView("enquiry"); setSubmitted(false); }} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F2E8D2] text-[#80612C]"><MessageSquare className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Admission Enquiry</strong><small className="text-xs text-[#748078]">Send your details to the college team</small></span>
