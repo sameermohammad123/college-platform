@@ -17,6 +17,7 @@ export default function AdminPage() {
   const [chatSearch,setChatSearch] = useState("");
   const [chatStatusFilter,setChatStatusFilter] = useState("all");
   const [chatDrafts,setChatDrafts] = useState({});
+  const [enquiryNoteDrafts,setEnquiryNoteDrafts] = useState({});
   const [sendingChat,setSendingChat] = useState({});
   const [staffDraft,setStaffDraft] = useState({name:"",email:"",password:""});
   const [staffSaving,setStaffSaving] = useState(false);
@@ -44,10 +45,17 @@ export default function AdminPage() {
     setIsAdmissionsStaff(role === "admissions_staff");
     const headers = { Authorization:`Bearer ${t}` };
     if (role === "admissions_staff") {
-      setTab("admissions-chat");
-      apiRequest("/admin/assistant-conversations?channel=admissions&page=1&limit=30",{headers})
-        .then(ch=>{setConversations(ch.items||[]);setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});})
-        .catch(err=>{setError(err.message);if(err.message.includes("token")||err.message.includes("Authentication")){localStorage.removeItem("jits_admin_token");router.replace("/admin/login");}});
+      setTab("enquiries");
+      Promise.all([
+        apiRequest("/admin/enquiries?page=1&limit=50&status=all",{headers}),
+        apiRequest("/admin/assistant-conversations?channel=admissions&page=1&limit=30",{headers})
+      ]).then(([q,ch])=>{
+        setEnquiries(q.items||[]);
+        setEnquiryMeta({total:q.total??0,page:q.page??1,pages:q.pages??1,limit:q.limit??50});
+        setEnquiryCounts(q.counts||{total:q.total??0,new:0,contacted:0,closed:0});
+        setConversations(ch.items||[]);
+        setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});
+      }).catch(err=>{setError(err.message);if(err.message.includes("token")||err.message.includes("Authentication")){localStorage.removeItem("jits_admin_token");router.replace("/admin/login");}});
       return;
     }
     Promise.all([
@@ -64,7 +72,13 @@ export default function AdminPage() {
   async function refresh() {
     const headers={Authorization:`Bearer ${token}`};
     if (isAdmissionsStaff) {
-      const ch=await apiRequest(`/admin/assistant-conversations?channel=admissions&page=${conversationMeta.page}&limit=30&search=${encodeURIComponent(chatSearch)}${chatStatusFilter!=="all"?`&status=${chatStatusFilter}`:""}`,{headers});
+      const [q,ch]=await Promise.all([
+        apiRequest("/admin/enquiries?page="+enquiryMeta.page+"&limit=50&status="+enquiryStatusFilter+"&search="+encodeURIComponent(enquirySearch),{headers}),
+        apiRequest("/admin/assistant-conversations?channel=admissions&page="+conversationMeta.page+"&limit=30&search="+encodeURIComponent(chatSearch)+(chatStatusFilter!=="all"?"&status="+chatStatusFilter:""),{headers})
+      ]);
+      setEnquiries(q.items||[]);
+      setEnquiryMeta({total:q.total??q.items.length,page:q.page??1,pages:q.pages??1,limit:q.limit??50});
+      setEnquiryCounts(q.counts||{total:q.total??0,new:0,contacted:0,closed:0});
       setConversations(ch.items||[]);
       setConversationMeta({total:ch.total??0,page:ch.page??1,pages:ch.pages??1,limit:ch.limit??30});
       return;
@@ -77,6 +91,8 @@ export default function AdminPage() {
   async function removeDepartment(id){if(!confirm("Delete this department?"))return;try{await apiRequest(`/admin/departments/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}
   async function removeEvent(id){if(!confirm("Delete this event?"))return;try{await apiRequest(`/admin/events/${id}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});await refresh();}catch(err){setError(err.message);}}
   async function updateEnquiry(id,status){try{await apiRequest(`/admin/enquiries/${id}`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status})});await refresh();}catch(err){setError(err.message);}}
+  async function updateEnquiryDetails(id,patch){try{await apiRequest("/admin/enquiries/"+id,{method:"PATCH",headers:{Authorization:"Bearer "+token},body:JSON.stringify(patch)});await refresh();}catch(err){setError(err.message);}}
+  async function addEnquiryNote(id){const note=String(enquiryNoteDrafts[id]||"").trim();if(!note)return;await updateEnquiryDetails(id,{note});setEnquiryNoteDrafts(current=>({...current,[id]:""}));}
   async function loadEnquiryPage(page=1,search=enquirySearch,status=enquiryStatusFilter){try{const params=new URLSearchParams({page:String(page),limit:"50",status});if(search.trim())params.set("search",search.trim());const result=await apiRequest(`/admin/enquiries?${params.toString()}`,{headers:{Authorization:`Bearer ${token}`}});setEnquiries(result.items||[]);setEnquiryMeta({total:result.total??0,page:result.page??page,pages:result.pages??1,limit:result.limit??50});setEnquiryCounts(result.counts||{total:result.total??0,new:0,contacted:0,closed:0});}catch(err){setError(err.message);}}
   async function createSupportStaff(e){e.preventDefault();setStaffSaving(true);setError("");try{await apiRequest("/admin/assistant-staff",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(staffDraft)});setStaffDraft({name:"",email:"",password:""});await refresh();}catch(err){setError(err.message);}finally{setStaffSaving(false);}}
   async function loadChatPage(page=1,search=chatSearch,status=chatStatusFilter){try{const params=new URLSearchParams({page:String(page),limit:"30"});if(search.trim())params.set("search",search.trim());if(status!=="all")params.set("status",status);const result=await apiRequest(`/admin/assistant-conversations?channel=admissions&${params.toString()}`,{headers:{Authorization:`Bearer ${token}`}});setConversations(result.items||[]);setConversationMeta({total:result.total??0,page:result.page??page,pages:result.pages??1,limit:result.limit??30});}catch(err){setError(err.message);}}
@@ -108,7 +124,7 @@ export default function AdminPage() {
   function logout(){localStorage.removeItem("jits_admin_token");localStorage.removeItem("jits_admin_user");router.push("/admin/login");}
 
   const allTabs=[["overview","Overview",LayoutDashboard],["departments","Departments",BookOpen],["events","Events",CalendarDays],["enquiries","Enquiries",Inbox],["admissions-chat","Admissions Live Chat",MessageSquare]];
-  const tabs=isAdmissionsStaff?allTabs.filter(([id])=>id==="admissions-chat"):allTabs;
+  const tabs=isAdmissionsStaff?allTabs.filter(([id])=>id==="enquiries"||id==="admissions-chat"):allTabs;
   return <main className="min-h-screen bg-[#F1F2EC] pt-24"><div className="flex min-h-[calc(100vh-96px)]"><aside className="hidden w-64 shrink-0 bg-[#142D24] p-6 text-white md:block"><p className="eyebrow text-[#C7A66A]">JITS MANAGEMENT</p><p className="mt-2 text-xl">Admin Studio</p><nav className="mt-12 space-y-2">{tabs.map(([id,label,Icon])=><button onClick={()=>setTab(id)} key={id} className={`flex w-full items-center gap-3 px-3 py-3 text-left text-sm ${tab===id?"bg-white/15":"text-white/65 hover:bg-white/10"}`}><Icon size={16}/>{label}</button>)}</nav><button onClick={logout} className="mt-16 flex items-center gap-3 px-3 py-3 text-sm text-white/60"><LogOut size={16}/> Sign out</button></aside>
   <section className="min-w-0 flex-1 p-6 md:p-10"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="eyebrow text-[#8A7047]">JITS / CONTENT MANAGEMENT</p><h1 className="mt-3 text-4xl tracking-tight">{tabs.find(t=>t[0]===tab)?.[1]}</h1></div><button onClick={logout} className="flex items-center gap-2 border border-[#C9CEC5] px-4 py-3 text-xs md:hidden"><LogOut size={15}/> Sign out</button></div>
   <div className="mt-6 flex flex-wrap gap-2 md:hidden">{tabs.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`px-3 py-2 text-xs ${tab===id?"bg-forest text-white":"bg-white"}`}>{label}</button>)}</div>
@@ -138,17 +154,17 @@ export default function AdminPage() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-[#F8F9F5] text-[11px] uppercase tracking-[0.12em] text-[#7C887F]"><tr><th className="px-5 py-4">Applicant</th><th className="px-5 py-4">Contact details</th><th className="px-5 py-4">Programme</th><th className="px-5 py-4">Current status</th><th className="px-5 py-4">Update status</th><th className="px-5 py-4 text-right">Action</th></tr></thead>
+          <table className="w-full min-w-[1280px] text-left text-sm">
+            <thead className="bg-[#F8F9F5] text-[11px] uppercase tracking-[0.12em] text-[#7C887F]"><tr><th className="px-5 py-4">Applicant</th><th className="px-5 py-4">Contact details</th><th className="px-5 py-4">Programme</th><th className="px-5 py-4">Current status</th><th className="px-5 py-4">Update status</th><th className="px-5 py-4">Owner & follow-up</th><th className="px-5 py-4">Internal note</th><th className="px-5 py-4 text-right">Action</th></tr></thead>
             <tbody>{filteredEnquiries.map(q=><tr key={q._id} className="border-t border-[#EDF0EA] transition hover:bg-[#FBFCF9]">
               <td className="px-5 py-4"><p className="font-semibold text-[#1C3028]">{q.name}</p><p className="mt-1 text-[11px] text-[#8A958C]">Admission enquiry</p></td>
               <td className="px-5 py-4"><a href={`mailto:${q.email}`} className="block text-[#34483D] hover:text-[#A27D3E]">{q.email}</a><a href={`tel:${q.phone}`} className="mt-1 block text-xs text-[#7A877E]">{q.phone}</a></td>
               <td className="px-5 py-4 text-[#45564B]">{q.course||"—"}</td>
               <td className="px-5 py-4"><span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-semibold capitalize ${statusStyles[q.status]||"border-slate-200 bg-slate-50 text-slate-700"}`}>{q.status||"new"}</span></td>
               <td className="px-5 py-4"><div className="relative w-36"><select aria-label={`Update status for ${q.name}`} value={q.status||"new"} onChange={e=>updateEnquiry(q._id,e.target.value)} className={`w-full cursor-pointer appearance-none rounded-xl border px-3 py-2.5 pr-9 text-xs font-semibold capitalize outline-none transition focus:ring-2 focus:ring-[#C9AD78]/30 ${statusStyles[q.status]||"border-slate-200 bg-slate-50 text-slate-700"}`}><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select><ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"/></div></td>
-              <td className="px-5 py-4 text-right"><button type="button" onClick={()=>removeEnquiry(q._id)} title="Delete enquiry" aria-label={`Delete enquiry from ${q.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 text-red-600 transition hover:border-red-200 hover:bg-red-50"><Trash2 size={15}/></button></td>
+              <td className="min-w-[230px] px-5 py-4"><div className="space-y-2">{!isAdmissionsStaff&&<select aria-label={"Assign "+q.name} value={q.assignedTo?._id||""} onChange={e=>updateEnquiryDetails(q._id,{assignedTo:e.target.value||null})} className="w-full rounded-lg border px-2 py-2 text-xs"><option value="">Unassigned</option>{assistantStaff.filter(person=>person.role==="admissions_staff").map(person=><option key={person._id} value={person._id}>{person.name}</option>)}</select>}<input aria-label={"Follow-up date for "+q.name} type="date" value={q.followUpAt?new Date(q.followUpAt).toISOString().slice(0,10):""} onChange={e=>updateEnquiryDetails(q._id,{followUpAt:e.target.value?new Date(e.target.value).toISOString():null})} className="w-full rounded-lg border px-2 py-2 text-xs"/><p className="text-[10px] text-[#879188]">{q.assignedTo?.name||"Unassigned"}</p></div></td><td className="min-w-[220px] px-5 py-4"><div className="space-y-2"><input value={enquiryNoteDrafts[q._id]||""} onChange={e=>setEnquiryNoteDrafts(current=>({...current,[q._id]:e.target.value}))} placeholder="Add internal note" maxLength={2000} className="w-full rounded-lg border px-2 py-2 text-xs"/><button type="button" onClick={()=>addEnquiryNote(q._id)} disabled={!String(enquiryNoteDrafts[q._id]||"").trim()} className="rounded-lg border px-3 py-2 text-[10px] font-semibold disabled:opacity-40">Save note ({q.notes?.length||0})</button>{q.notes?.slice(-2).map(note=><p key={note._id} className="text-[10px] text-[#68756D]">{note.text}</p>)}</div></td><td className="px-5 py-4 text-right"><button type="button" onClick={()=>removeEnquiry(q._id)} title="Delete enquiry" aria-label={`Delete enquiry from ${q.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 text-red-600 transition hover:border-red-200 hover:bg-red-50"><Trash2 size={15}/></button></td>
             </tr>)}
-            {filteredEnquiries.length===0&&<tr><td colSpan={6} className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F1F3EE] text-[#718076]"><Inbox size={20}/></div><p className="mt-3 font-medium text-[#35473C]">{(enquirySearch||enquiryStatusFilter!=="all")?"No matching enquiries":"No enquiries yet"}</p><p className="mt-1 text-xs text-[#879188]">{(enquirySearch||enquiryStatusFilter!=="all")?"Try another search or status filter":"New admission submissions will appear here."}</p></td></tr>}
+            {filteredEnquiries.length===0&&<tr><td colSpan={8} className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F1F3EE] text-[#718076]"><Inbox size={20}/></div><p className="mt-3 font-medium text-[#35473C]">{(enquirySearch||enquiryStatusFilter!=="all")?"No matching enquiries":"No enquiries yet"}</p><p className="mt-1 text-xs text-[#879188]">{(enquirySearch||enquiryStatusFilter!=="all")?"Try another search or status filter":"New admission submissions will appear here."}</p></td></tr>}
             </tbody>
           </table>
         </div>
