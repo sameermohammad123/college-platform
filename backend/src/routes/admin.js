@@ -114,6 +114,7 @@ router.get("/enquiries", requireRole("super_admin", "editor", "admissions_staff"
     const [total, summary] = await Promise.all([
       Enquiry.countDocuments(filter),
       Enquiry.aggregate([
+        ...(req.admin.role === "admissions_staff" ? [{ $match: { assignedTo: req.admin._id } }] : []),
         { $group: { _id: "$status", count: { $sum: 1 } } }
       ])
     ]);
