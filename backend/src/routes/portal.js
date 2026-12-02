@@ -34,8 +34,8 @@ router.patch("/students/:id",requireAuth,requireRole("super_admin","editor"),asy
  const patch={};
  for(const key of allowed)if(req.body[key]!==undefined)patch[key]=req.body[key];
  if(patch.name!==undefined){patch.name=String(patch.name).trim().slice(0,120);if(!patch.name)return res.status(400).json({message:"Student name is required"});}
- if(patch.email!==undefined){patch.email=String(patch.email).trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(patch.email))return res.status(400).json({message:"Enter a valid student email"});const duplicate=await PortalUser.exists({email:patch.email,role:"student",_id:{$ne:req.params.id}});if(duplicate)return res.status(409).json({message:"Another student already uses this email"});}
- if(patch.mobile!==undefined){patch.mobile=String(patch.mobile).trim();if(!/^[+\\d][\\d\\s()-]{7,19}$/.test(patch.mobile))return res.status(400).json({message:"Enter a valid mobile number"});}
+ if(patch.email!==undefined){patch.email=String(patch.email).trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patch.email))return res.status(400).json({message:"Enter a valid student email"});const duplicate=await PortalUser.exists({email:patch.email,role:"student",_id:{$ne:req.params.id}});if(duplicate)return res.status(409).json({message:"Another student already uses this email"});}
+ if(patch.mobile!==undefined){patch.mobile=String(patch.mobile).trim();if(!/^[+\d][\d\s()-]{7,19}$/.test(patch.mobile))return res.status(400).json({message:"Enter a valid mobile number"});}
  if(req.body.password!==undefined&&String(req.body.password).length){if(String(req.body.password).length<8)return res.status(400).json({message:"Password must contain at least 8 characters"});patch.passwordHash=await bcrypt.hash(String(req.body.password),12);}
  const item=await PortalUser.findOneAndUpdate({_id:req.params.id,role:"student"},patch,{new:true,runValidators:true}).select("-passwordHash");
  if(!item)return res.status(404).json({message:"Student not found"});
