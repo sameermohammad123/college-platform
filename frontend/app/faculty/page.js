@@ -51,8 +51,8 @@ export default function FacultyPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#F7F6F0] text-[#14231F]">
       <section className="relative isolate overflow-hidden bg-[#10251E] py-24 text-white md:py-32">
-        <div className="absolute -right-24 -top-36 h-[440px] w-[440px] rounded-full border border-[#D8BD8A]/20" />
-        <div className="absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/15" />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-36 h-[440px] w-[440px] rounded-full border border-[#D8BD8A]/25" animate={{ rotate: 360 }} transition={{ duration: 48, repeat: Infinity, ease: "linear" }} />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/20" animate={{ rotate: -360, scale: [1, 1.05, 1] }} transition={{ rotate: { duration: 34, repeat: Infinity, ease: "linear" }, scale: { duration: 8, repeat: Infinity, ease: "easeInOut" } }} />
         <div className="container-wide relative">
           <p className="eyebrow text-[#D8BD8A]">JITS · Academic community</p>
           <h1 className="mt-7 max-w-4xl text-4xl tracking-[-0.05em] sm:text-5xl md:text-7xl">People who <i className="font-serif font-normal text-[#D8BD8A]">inspire.</i></h1>
