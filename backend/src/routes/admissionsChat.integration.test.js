@@ -367,6 +367,14 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(rejectAttendance.status, 200);
     const studentAfterRejection = await PortalUser.findById(studentUser._id);
     assert.ok(!studentAfterRejection.attendance.some(item => item.subject === "JavaScript"), "rejected attendance must be removed from student totals");
+    const reapproveForDeletion = await fetch(`${base}/admin/faculty-records/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "approved" }) });
+    assert.equal(reapproveForDeletion.status, 200);
+    assert.equal((await PortalUser.findById(studentUser._id)).attendance.find(item => item.subject === "JavaScript").percentage, 0);
+    const deleteApprovedAttendance = await fetch(`${base}/portal/faculty/attendance/${attendanceRecord._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${facultyToken}` } });
+    assert.equal(deleteApprovedAttendance.status, 200);
+    const studentAfterAttendanceDelete = await PortalUser.findById(studentUser._id);
+    assert.ok(!studentAfterAttendanceDelete.attendance.some(item => item.subject === "JavaScript"), "deleting approved attendance must remove its contribution from student totals");
+
     const facultyOwnRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${facultyToken}` } });
     assert.equal(facultyOwnRecords.status, 200);
     const facultyCreatedRecord = await fetch(`${base}/portal/faculty/research`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CI Faculty Research", details: "Faculty-owned submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
