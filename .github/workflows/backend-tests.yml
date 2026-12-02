@@ -64,3 +64,22 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: https://example.invalid/api
+      - name: Install Playwright for responsive smoke checks
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start Next.js server
+        run: |
+          nohup npm run start -- --hostname 127.0.0.1 > /tmp/jits-next.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/about > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/jits-next.log
+          exit 1
+      - name: Run responsive browser smoke checks
+        run: node scripts/responsive-smoke.mjs
+        env:
+          BASE_URL: http://127.0.0.1:3000
