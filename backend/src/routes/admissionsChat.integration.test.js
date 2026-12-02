@@ -200,6 +200,24 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const validEnquiryStatus = await fetch(`${base}/admin/enquiries/${(await Enquiry.findOne({ email: enquiryEmails[0] }))._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ status: "contacted" }) });
     assert.equal(validEnquiryStatus.status, 200);
     assert.equal((await validEnquiryStatus.json()).item.status, "contacted");
+    const crmEnquiry = await Enquiry.findOne({ email: enquiryEmails[0] });
+    const assignedEnquiry = await fetch(`${base}/admin/enquiries/${crmEnquiry._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ assignedTo: secondAdmissionsStaff._id.toString(), followUpAt: "2026-12-10T10:00:00.000Z", note: "Call applicant about CSE admission." }) });
+    assert.equal(assignedEnquiry.status, 200);
+    const assignedEnquiryItem = (await assignedEnquiry.json()).item;
+    assert.equal(assignedEnquiryItem.assignedTo._id, secondAdmissionsStaff._id.toString());
+    assert.equal(new Date(assignedEnquiryItem.followUpAt).toISOString(), "2026-12-10T10:00:00.000Z");
+    assert.equal(assignedEnquiryItem.notes[0].text, "Call applicant about CSE admission.");
+    const staffEnquiries = await fetch(`${base}/admin/enquiries?status=all`, { headers: { Authorization: `Bearer ${staffToken}` } });
+    assert.equal(staffEnquiries.status, 200);
+    assert.ok((await staffEnquiries.json()).items.some(item => item._id === crmEnquiry._id.toString()), "staff should see their assigned enquiry");
+    const staffUnassigned = await fetch(`${base}/admin/enquiries/${(await Enquiry.findOne({ email: enquiryEmails[1] }))._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${staffToken}` }, body: JSON.stringify({ status: "contacted" }) });
+    assert.equal(staffUnassigned.status, 404, "staff must not edit enquiries assigned to someone else");
+    const staffCannotReassign = await fetch(`${base}/admin/enquiries/${crmEnquiry._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${staffToken}` }, body: JSON.stringify({ assignedTo: admin._id.toString() }) });
+    assert.equal(staffCannotReassign.status, 403);
+    const staffFollowUp = await fetch(`${base}/admin/enquiries/${crmEnquiry._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${staffToken}` }, body: JSON.stringify({ status: "contacted", followUpAt: "2026-12-11T10:00:00.000Z", note: "Spoke with applicant; send details." }) });
+    assert.equal(staffFollowUp.status, 200);
+    assert.equal((await staffFollowUp.json()).item.notes.length, 2);
+
     const crmRegexSafe = await fetch(`${base}/admin/enquiries?search=%5B&status=all`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(crmRegexSafe.status, 200, "search input containing regex metacharacters must be treated literally");
 
