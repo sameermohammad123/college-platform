@@ -16,6 +16,12 @@ try {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const page = await context.newPage();
     page.on("pageerror", error => failures.push(`${viewport.name}: uncaught browser error: ${error.message}`));
+    try {
+      await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 20000 });
+      assert.ok(new URL(page.url()).pathname === "/about", "homepage should redirect to the About landing page");
+    } catch (error) {
+      failures.push(`${viewport.name} homepage redirect: ${error.message}`);
+    }
 
     for (const route of routes) {
       try {
@@ -43,6 +49,8 @@ try {
         await toggle.click();
         assert.equal(await toggle.getAttribute("aria-expanded"), "true");
         assert.ok(await page.locator("#mobile-site-navigation").isVisible());
+        await page.locator("#mobile-site-navigation").getByRole("link", { name: "About" }).click();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
       } catch (error) {
         failures.push(`${viewport.name} mobile navigation: ${error.message}`);
       }
