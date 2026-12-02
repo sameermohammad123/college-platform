@@ -304,9 +304,16 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal((await facultyProfileUpdate.json()).user.designation, "Assistant Professor");
     const invalidAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Incomplete attendance", data: { subject: "JavaScript" } }) });
     assert.equal(invalidAttendanceSubmission.status, 400, "faculty attendance submissions must validate required fields");
-    const validAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CSE A2 JavaScript attendance", data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-001", status: "present" }] } }) });
+    const validAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CSE A2 JavaScript attendance", data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-STUDENT-001", status: "present" }] } }) });
     assert.equal(validAttendanceSubmission.status, 201);
     assert.equal((await validAttendanceSubmission.json()).item.status, "pending");
+    const attendanceRecord = await FacultyRecord.findOne({ faculty: facultyUser._id, module: "attendance", title: "CSE A2 JavaScript attendance" });
+    assert.ok(attendanceRecord);
+    const approveAttendance = await fetch(`${base}/admin/faculty-records/${attendanceRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ decision: "approved" }) });
+    assert.equal(approveAttendance.status, 200);
+    const syncedStudent = await PortalUser.findById(studentUser._id);
+    const javascriptAttendance = syncedStudent.attendance.find(item => item.subject === "JavaScript");
+    assert.equal(javascriptAttendance.percentage, 100);
     const facultyOwnRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${facultyToken}` } });
     assert.equal(facultyOwnRecords.status, 200);
     const facultyCreatedRecord = await fetch(`${base}/portal/faculty/research`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CI Faculty Research", details: "Faculty-owned submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
