@@ -171,7 +171,7 @@ export default function FloatingActions() {
                 <span className="text-[10px] font-bold uppercase tracking-[.2em]">JITS Student & Visitor Support</span>
               </div>
               <h3 className="mt-2 text-lg font-semibold">How can we help you?</h3>
-              <p className="mt-1 text-xs leading-5 text-white/70">Get guidance, send an enquiry or contact our campus.</p>
+              <p className="mt-1 text-xs leading-5 text-white/70">Get guidance, chat with admissions or contact our campus.</p>
             </div>
             <div className="mt-2 grid gap-1">
               <button onClick={() => setView("assistant")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
@@ -182,11 +182,6 @@ export default function FloatingActions() {
               <button onClick={() => setView("live-chat")} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#15372E] text-[#D7B875]"><MessageSquare className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Live Admissions Chat</strong><small className="text-xs text-[#748078]">Message the admissions team directly</small></span>
-                <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
-              </button>
-              <button onClick={() => { setView("enquiry"); setSubmitted(false); }} className="flex items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#F3F5F1]">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F2E8D2] text-[#80612C]"><MessageSquare className="h-5 w-5" /></span>
-                <span className="min-w-0 flex-1"><strong className="block text-sm text-[#182820]">Admission Enquiry</strong><small className="text-xs text-[#748078]">Send your details to the college team</small></span>
                 <ArrowRight className="h-4 w-4 text-[#A98A4F]" />
               </button>
               <Link href="/placements" onClick={closePanel} className="flex items-center gap-3 rounded-2xl p-3 transition hover:bg-[#F3F5F1]">
