@@ -79,8 +79,8 @@ export default function AboutPage() {
         </motion.div>
         <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/90 via-[#10231D]/55 to-[#10231D]/15" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-[#10231D]/15" />
-        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] rounded-full border border-[#E2C995]/25" animate={{ rotate: 360 }} transition={{ duration: 48, repeat: Infinity, ease: "linear" }} />
-        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-4 top-32 h-[360px] w-[360px] rounded-full border border-dashed border-white/20" animate={{ rotate: -360, scale: [1, 1.04, 1] }} transition={{ rotate: { duration: 34, repeat: Infinity, ease: "linear" }, scale: { duration: 8, repeat: Infinity, ease: "easeInOut" } }} />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] rounded-full border border-[#E2C995]/35" animate={{ rotate: 360 }} transition={{ duration: 18, repeat: Infinity, ease: "linear" }}><span className="absolute left-1/2 top-[-5px] h-3 w-3 -translate-x-1/2 rounded-full bg-[#E2C995] shadow-[0_0_18px_5px_rgba(226,201,149,.55)]" /></motion.div>
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-4 top-32 h-[360px] w-[360px] rounded-full border border-dashed border-white/25" animate={{ rotate: -360, scale: [1, 1.04, 1] }} transition={{ rotate: { duration: 14, repeat: Infinity, ease: "linear" }, scale: { duration: 5, repeat: Infinity, ease: "easeInOut" } }}><span className="absolute right-[18%] top-[18%] h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_14px_4px_rgba(255,255,255,.4)]" /></motion.div>
 
 
         <div className="container-wide relative z-10 w-full">
