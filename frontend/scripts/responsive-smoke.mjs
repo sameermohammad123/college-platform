@@ -18,6 +18,7 @@ try {
     page.on("pageerror", error => failures.push(`${viewport.name}: uncaught browser error: ${error.message}`));
     try {
       await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 20000 });
+      await page.waitForURL(url => url.pathname === "/about" || url.pathname === "/about/", { timeout: 5000 });
       const rawPath = new URL(page.url()).pathname;
       const landingPath = rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
       assert.ok(landingPath === "/about", `homepage should redirect to /about; received ${new URL(page.url()).pathname}`);
