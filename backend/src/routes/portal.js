@@ -55,6 +55,36 @@ router.patch("/faculty-applications/:id",requireAuth,requireRole("super_admin"),
 });
 
 
+async function syncApprovedAttendanceToStudents() {
+ const approved=await FacultyRecord.find({module:"attendance",status:"approved"}).select("data").lean();
+ const totals=new Map();
+ for(const record of approved){
+  const subject=String(record.data?.subject||"").trim();
+  if(!subject)continue;
+  for(const entry of record.data?.attendanceEntries||[]){
+   const rollNumber=String(entry.rollNumber||"").trim();
+   if(!rollNumber)continue;
+   const key=rollNumber+"::"+subject;
+   const current=totals.get(key)||{rollNumber,subject,total:0,attended:0};
+   current.total+=1;
+   if(["present","late"].includes(String(entry.status||"").toLowerCase()))current.attended+=1;
+   totals.set(key,current);
+  }
+ }
+ const rollNumbers=[...new Set([...totals.values()].map(x=>x.rollNumber))];
+ if(!rollNumbers.length)return;
+ const students=await PortalUser.find({role:"student",rollNumber:{$in:rollNumbers}});
+ for(const student of students){
+  const attendanceBySubject=new Map((student.attendance||[]).map(item=>[item.subject,{subject:item.subject,percentage:item.percentage}]));
+  for(const item of totals.values()){
+   if(item.rollNumber!==student.rollNumber)continue;
+   attendanceBySubject.set(item.subject,{subject:item.subject,percentage:Math.round((item.attended/item.total)*100)});
+  }
+  student.attendance=[...attendanceBySubject.values()];
+  await student.save();
+ }
+}
+
 // Faculty academic records remain unpublished until a super administrator reviews them.
 router.get("/faculty-records",requireAuth,requireRole("super_admin"),async(req,res,next)=>{
  try{
@@ -69,6 +99,7 @@ router.patch("/faculty-records/:id",requireAuth,requireRole("super_admin"),async
   if(!["approved","rejected"].includes(decision))return res.status(400).json({message:"Choose approve or reject."});
   const item=await FacultyRecord.findByIdAndUpdate(req.params.id,{status:decision},{new:true,runValidators:true}).populate("faculty","name email department designation");
   if(!item)return res.status(404).json({message:"Faculty record not found."});
+  if(item.module==="attendance")await syncApprovedAttendanceToStudents();
   res.json({item,message:decision==="approved"?"Faculty record approved.":"Faculty record rejected."});
  }catch(e){next(e);}
 });
