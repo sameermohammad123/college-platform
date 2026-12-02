@@ -305,6 +305,16 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(updatedStudent.attendance[0].percentage, 92);
     assert.equal(updatedStudent.semester, "M.Tech II-I");
     assert.equal(updatedStudent.hallTicketUrl, "/uploads/ci-hall-ticket.pdf");
+    const studentProfileUpdate = await fetch(`${base}/admin/students/${studentUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Student Updated", email: `updated-${studentEmail}`, mobile: "+919876543219", rollNumber: "CI-STUDENT-UPDATED", department: "CSE-AI" }) });
+    assert.equal(studentProfileUpdate.status, 200);
+    const updatedProfile = (await studentProfileUpdate.json()).item;
+    assert.equal(updatedProfile.name, "CI Student Updated");
+    assert.equal(updatedProfile.email, `updated-${studentEmail}`);
+    assert.equal(updatedProfile.mobile, "+919876543219");
+    assert.equal(updatedProfile.rollNumber, "CI-STUDENT-UPDATED");
+    assert.equal(updatedProfile.department, "CSE-AI");
+    const invalidStudentPassword = await fetch(`${base}/admin/students/${studentUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ password: "short" }) });
+    assert.equal(invalidStudentPassword.status, 400);
 
 
     const pendingFacultyEmail = `jits-pending-faculty-${Date.now()}@example.test`;
