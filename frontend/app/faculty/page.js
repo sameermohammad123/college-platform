@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { apiRequest, getApiUrl } from "../../lib/api";
 import { Play, Search, UserRound, BookOpen, Mail } from "lucide-react";
@@ -20,7 +20,7 @@ export default function FacultyPage() {
   const [department, setDepartment] = useState("All");
   const [video, setVideo] = useState("");
 
-  async function loadFaculty() {
+  const loadFaculty = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -31,9 +31,9 @@ export default function FacultyPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { loadFaculty(); }, []);
+  useEffect(() => { loadFaculty(); }, [loadFaculty]);
 
   const filtered = useMemo(() => items.filter(x =>
     (department === "All" || x.department === department) &&
