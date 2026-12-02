@@ -27,7 +27,7 @@ The latest completed workflow runs should be checked on the branch Actions page 
 
 - Approved faculty attendance deletion now recalculates the affected students' subject attendance from the remaining approved records, preventing stale percentages after a faculty member removes a record.
 - Student-account deletion now returns a clear `404` when the requested student does not exist instead of reporting a successful deletion.
-- Admin student editing now persists name, email, mobile, roll number, department and account activation changes; email/mobile formats are validated, duplicate student emails are rejected, and optional password changes are securely re-hashed. Integration coverage exercises profile edits and a subsequent login with the changed credentials.
+- Admin student editing now persists name, email, mobile, roll number, department and account activation changes; email/mobile formats are validated, email addresses are unique across student and faculty accounts, duplicate student roll numbers are rejected, and optional password changes are securely re-hashed. Integration coverage exercises profile edits and a subsequent login with the changed credentials.
 - Deleting a notice now also removes its locally managed uploaded attachment, while leaving external URLs and unrelated files untouched.
 
 ## Remaining pre-release checks

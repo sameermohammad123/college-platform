@@ -285,6 +285,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const studentEmail = `jits-student-test-${Date.now()}@example.test`;
     const createStudentResponse = await fetch(`${base}/admin/students`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Student", email: studentEmail, mobile: "+919876543210", password: "student-password-123", rollNumber: "CI-STUDENT-UPDATED", department: "CSE", semester: "M.Tech II-I" }) });
     assert.equal(createStudentResponse.status, 201);
+    const duplicateRollStudent = await fetch(`${base}/admin/students`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "Duplicate Roll Student", email: `duplicate-roll-${Date.now()}@example.test`, mobile: "+919876543212", password: "student-password-123", rollNumber: "CI-STUDENT-001", department: "CSE" }) });
+    assert.equal(duplicateRollStudent.status, 409, "student roll numbers must be unique");
     studentUser = await PortalUser.findOne({ email: studentEmail });
     const studentLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentUser.email, password: "student-password-123", role: "student" }) });
     assert.equal(studentLogin.status, 200, "active student should be able to sign in");
@@ -325,6 +327,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     pendingFacultyUser = await PortalUser.findOne({ email: pendingFacultyEmail });
     const pendingFacultyLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingFacultyUser.email, password: "faculty-password-123", role: "faculty" }) });
     assert.equal(pendingFacultyLogin.status, 403, "pending faculty must not receive a portal token");
+    const duplicateCrossRoleEmail = await fetch(`${base}/admin/students/${studentUser._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ email: pendingFacultyEmail }) });
+    assert.equal(duplicateCrossRoleEmail.status, 409, "student email updates must not collide with faculty accounts");
     const facultyApplications = await fetch(`${base}/admin/faculty-applications`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(facultyApplications.status, 200);
     assert.ok((await facultyApplications.json()).items.some(item => item._id === pendingFacultyUser._id.toString()));
