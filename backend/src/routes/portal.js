@@ -81,6 +81,7 @@ async function syncApprovedAttendanceToStudents(changedRecord) {
   else attendanceBySubject.delete(subject);
   student.attendance=[...attendanceBySubject.values()];
   await student.save();
+ }
 }
 
 // Faculty academic records remain unpublished until a super administrator reviews them.
