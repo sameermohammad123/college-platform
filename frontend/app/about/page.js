@@ -79,6 +79,9 @@ export default function AboutPage() {
         </motion.div>
         <div className="absolute inset-0 bg-gradient-to-r from-[#10231D]/90 via-[#10231D]/55 to-[#10231D]/15" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#10231D]/75 via-transparent to-[#10231D]/15" />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] rounded-full border border-[#E2C995]/25" animate={{ rotate: 360 }} transition={{ duration: 48, repeat: Infinity, ease: "linear" }} />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-4 top-32 h-[360px] w-[360px] rounded-full border border-dashed border-white/20" animate={{ rotate: -360, scale: [1, 1.04, 1] }} transition={{ rotate: { duration: 34, repeat: Infinity, ease: "linear" }, scale: { duration: 8, repeat: Infinity, ease: "easeInOut" } }} />
+
 
         <div className="container-wide relative z-10 w-full">
           <motion.div
