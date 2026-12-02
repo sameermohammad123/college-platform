@@ -55,34 +55,32 @@ router.patch("/faculty-applications/:id",requireAuth,requireRole("super_admin"),
 });
 
 
-async function syncApprovedAttendanceToStudents() {
+async function syncApprovedAttendanceToStudents(changedRecord) {
+ const subject=String(changedRecord.data?.subject||"").trim();
+ const affectedRollNumbers=[...new Set((changedRecord.data?.attendanceEntries||[]).map(entry=>String(entry.rollNumber||"").trim()).filter(Boolean))];
+ if(!subject||!affectedRollNumbers.length)return;
  const approved=await FacultyRecord.find({module:"attendance",status:"approved"}).select("data").lean();
  const totals=new Map();
  for(const record of approved){
-  const subject=String(record.data?.subject||"").trim();
-  if(!subject)continue;
+  const recordSubject=String(record.data?.subject||"").trim();
+  if(recordSubject!==subject)continue;
   for(const entry of record.data?.attendanceEntries||[]){
    const rollNumber=String(entry.rollNumber||"").trim();
    if(!rollNumber)continue;
-   const key=rollNumber+"::"+subject;
-   const current=totals.get(key)||{rollNumber,subject,total:0,attended:0};
+   const current=totals.get(rollNumber)||{total:0,attended:0};
    current.total+=1;
    if(["present","late"].includes(String(entry.status||"").toLowerCase()))current.attended+=1;
-   totals.set(key,current);
+   totals.set(rollNumber,current);
   }
  }
- const rollNumbers=[...new Set([...totals.values()].map(x=>x.rollNumber))];
- if(!rollNumbers.length)return;
- const students=await PortalUser.find({role:"student",rollNumber:{$in:rollNumbers}});
+ const students=await PortalUser.find({role:"student",rollNumber:{$in:affectedRollNumbers}});
  for(const student of students){
   const attendanceBySubject=new Map((student.attendance||[]).map(item=>[item.subject,{subject:item.subject,percentage:item.percentage}]));
-  for(const item of totals.values()){
-   if(item.rollNumber!==student.rollNumber)continue;
-   attendanceBySubject.set(item.subject,{subject:item.subject,percentage:Math.round((item.attended/item.total)*100)});
-  }
+  const current=totals.get(student.rollNumber);
+  if(current)attendanceBySubject.set(subject,{subject,percentage:Math.round((current.attended/current.total)*100)});
+  else attendanceBySubject.delete(subject);
   student.attendance=[...attendanceBySubject.values()];
   await student.save();
- }
 }
 
 // Faculty academic records remain unpublished until a super administrator reviews them.
@@ -99,7 +97,7 @@ router.patch("/faculty-records/:id",requireAuth,requireRole("super_admin"),async
   if(!["approved","rejected"].includes(decision))return res.status(400).json({message:"Choose approve or reject."});
   const item=await FacultyRecord.findByIdAndUpdate(req.params.id,{status:decision},{new:true,runValidators:true}).populate("faculty","name email department designation");
   if(!item)return res.status(404).json({message:"Faculty record not found."});
-  if(item.module==="attendance")await syncApprovedAttendanceToStudents();
+  if(item.module==="attendance")await syncApprovedAttendanceToStudents(item);
   res.json({item,message:decision==="approved"?"Faculty record approved.":"Faculty record rejected."});
  }catch(e){next(e);}
 });
