@@ -247,7 +247,10 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(deletedFacilityResponse.status, 200);
     assert.equal(await Facility.exists({ _id: createdFacility._id }), null);
 
-    studentUser = await PortalUser.create({ name: "CI Student", email: `jits-student-test-${Date.now()}@example.test`, mobile: "+919876543210", passwordHash: await bcrypt.hash("student-password-123", 4), role: "student", rollNumber: "CI-STUDENT-001", active: true });
+    const studentEmail = `jits-student-test-${Date.now()}@example.test`;
+    const createStudentResponse = await fetch(`${base}/admin/students`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ name: "CI Student", email: studentEmail, mobile: "+919876543210", password: "student-password-123", rollNumber: "CI-STUDENT-001", department: "CSE", semester: "M.Tech II-I" }) });
+    assert.equal(createStudentResponse.status, 201);
+    studentUser = await PortalUser.findOne({ email: studentEmail });
     const studentLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: studentUser.email, password: "student-password-123", role: "student" }) });
     assert.equal(studentLogin.status, 200, "active student should be able to sign in");
     const studentSession = await studentLogin.json();
@@ -269,7 +272,10 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.equal(updatedStudent.hallTicketUrl, "/uploads/ci-hall-ticket.pdf");
 
 
-    pendingFacultyUser = await PortalUser.create({ name: "CI Pending Faculty", email: `jits-pending-faculty-${Date.now()}@example.test`, mobile: "+919876543211", passwordHash: await bcrypt.hash("faculty-password-123", 4), role: "faculty", facultyApproval: "pending", active: false });
+    const pendingFacultyEmail = `jits-pending-faculty-${Date.now()}@example.test`;
+    const facultyRegistration = await fetch(`${base}/auth/faculty/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "CI Pending Faculty", email: pendingFacultyEmail, mobile: "+919876543211", password: "faculty-password-123" }) });
+    assert.equal(facultyRegistration.status, 201);
+    pendingFacultyUser = await PortalUser.findOne({ email: pendingFacultyEmail });
     const pendingFacultyLogin = await fetch(`${base}/auth/portal/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: pendingFacultyUser.email, password: "faculty-password-123", role: "faculty" }) });
     assert.equal(pendingFacultyLogin.status, 403, "pending faculty must not receive a portal token");
     const facultyApplications = await fetch(`${base}/admin/faculty-applications`, { headers: { Authorization: `Bearer ${adminToken}` } });
