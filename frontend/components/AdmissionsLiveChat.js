@@ -106,7 +106,7 @@ export default function AdmissionsLiveChat() {
               <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><Headphones size={19}/></span>
               <div><p className="text-sm font-semibold">JITS Admissions</p><p className="mt-0.5 text-[11px] text-white/70">Live support from our team</p></div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-lg p-2 hover:bg-white/10"><X size={18}/></button>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close admissions chat" title="Close chat" className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7B875]"><X size={19}/></button>
           </header>
           {!detailsSaved ? (
             <form onSubmit={saveDetails} className="flex flex-1 flex-col justify-center gap-4 p-5">
