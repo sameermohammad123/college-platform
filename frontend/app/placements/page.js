@@ -28,8 +28,8 @@ export default function PlacementsPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#F7F6F0] text-[#14231F]">
       <section className="relative isolate overflow-hidden bg-[#10251E] py-20 text-white sm:py-24 md:py-32">
-        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-36 h-[440px] w-[440px] rounded-full border border-[#D8BD8A]/25" animate={{ rotate: 360 }} transition={{ duration: 48, repeat: Infinity, ease: "linear" }} />
-        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/20" animate={{ rotate: -360, scale: [1, 1.05, 1] }} transition={{ rotate: { duration: 34, repeat: Infinity, ease: "linear" }, scale: { duration: 8, repeat: Infinity, ease: "easeInOut" } }} />
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-36 h-[440px] w-[440px] rounded-full border border-[#D8BD8A]/35" animate={{ rotate: 360 }} transition={{ duration: 18, repeat: Infinity, ease: "linear" }}><span className="absolute left-1/2 top-[-5px] h-3 w-3 -translate-x-1/2 rounded-full bg-[#D8BD8A] shadow-[0_0_18px_5px_rgba(216,189,138,.6)]" /></motion.div>
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/25" animate={{ rotate: -360, scale: [1, 1.05, 1] }} transition={{ rotate: { duration: 14, repeat: Infinity, ease: "linear" }, scale: { duration: 5, repeat: Infinity, ease: "easeInOut" } }}><span className="absolute right-[18%] top-[18%] h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_14px_4px_rgba(255,255,255,.4)]" /></motion.div>
         <div className="container-wide relative z-10">
           <p className="eyebrow text-[#D8BD8A]">JITS · Career pathways</p>
           <h1 className="mt-7 max-w-4xl text-4xl leading-tight tracking-tight sm:text-5xl md:text-7xl">
