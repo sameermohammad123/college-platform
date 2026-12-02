@@ -177,7 +177,7 @@ router.delete("/enquiries", requireRole("super_admin"), async (req, res, next) =
 
 router.get("/assistant-staff", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
-    const items = await Admin.find({ active: true }).select("name email role").sort({ name: 1 }).lean();
+    const items = await Admin.find({ active: true, role: "admissions_staff" }).select("name email role").sort({ name: 1 }).lean();
     res.json({ items });
   } catch (error) { next(error); }
 });
@@ -268,7 +268,7 @@ router.patch("/assistant-conversations/:id", requireRole("super_admin", "editor"
     }
     if (Object.prototype.hasOwnProperty.call(req.body || {}, "assignedTo")) {
       const assignedTo = req.body.assignedTo || null;
-      if (assignedTo && !await Admin.exists({ _id: assignedTo, active: true })) return res.status(400).json({ message: "Choose an active staff member." });
+      if (assignedTo && !await Admin.exists({ _id: assignedTo, active: true, role: "admissions_staff" })) return res.status(400).json({ message: "Choose an active staff member." });
       update.assignedTo = assignedTo;
     }
     const conversation = await ChatConversation.findById(req.params.id);

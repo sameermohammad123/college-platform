@@ -90,6 +90,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     assert.ok(conversation, "visitor conversation should appear in admissions staff inbox");
 
     secondAdmissionsStaff = await Admin.create({ name: "CI Assigned Staff", email: `jits-assigned-1796142136028@example.test`, passwordHash: await bcrypt.hash("test-password-123", 4), role: "admissions_staff", active: true });
+    const invalidAssignee = await fetch(`${base}/admin/assistant-conversations/${conversation._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ assignedTo: superAdmin._id.toString(), status: "in_progress" }) });
+    assert.equal(invalidAssignee.status, 400, "conversations can only be assigned to active admissions staff, not general administrators");
     const assigned = await fetch(`${base}/admin/assistant-conversations/${conversation._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ assignedTo: secondAdmissionsStaff._id.toString(), status: "in_progress" }) });
     assert.equal(assigned.status, 200, "super admin can assign an admissions conversation");
     const assignedItem = (await assigned.json()).item;
