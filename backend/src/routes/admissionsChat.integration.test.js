@@ -241,6 +241,8 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const studentPortal = await fetch(`${base}/portal/me`, { headers: { Authorization: `Bearer ${studentSession.token}` } });
     assert.equal(studentPortal.status, 200, "student portal token should open the student portal");
     assert.equal((await studentPortal.json()).user.role, "student");
+    const studentFacultyModuleDenied = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${studentSession.token}` } });
+    assert.equal(studentFacultyModuleDenied.status, 403, "student accounts cannot access faculty modules");
     const studentAdminDenied = await fetch(`${base}/admin/departments`, { headers: { Authorization: `Bearer ${studentSession.token}` } });
     assert.equal(studentAdminDenied.status, 401, "portal tokens must never access admin endpoints");
     const adminStudentList = await fetch(`${base}/admin/students`, { headers: { Authorization: `Bearer ${adminToken}` } });
@@ -278,6 +280,14 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const facultyToken = jwt.sign({ sub: facultyUser._id.toString(), role: "faculty", kind: "portal" }, process.env.JWT_SECRET, { expiresIn: "5m" });
     const editedRecord = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Updated CI Research Submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
     assert.equal(editedRecord.status, 200);
+    const facultyProfileUpdate = await fetch(`${base}/portal/faculty/profile`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ designation: "Assistant Professor", department: "CSE", bio: "Computer science educator", teachingVideo: "https://example.com/demo" }) });
+    assert.equal(facultyProfileUpdate.status, 200);
+    assert.equal((await facultyProfileUpdate.json()).user.designation, "Assistant Professor");
+    const invalidAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Incomplete attendance", data: { subject: "JavaScript" } }) });
+    assert.equal(invalidAttendanceSubmission.status, 400, "faculty attendance submissions must validate required fields");
+    const validAttendanceSubmission = await fetch(`${base}/portal/faculty/attendance`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CSE A2 JavaScript attendance", data: { attendanceDate: "2026-12-02", subject: "JavaScript", section: "CSE A2", attendanceEntries: [{ studentName: "CI Student", rollNumber: "CI-001", status: "present" }] } }) });
+    assert.equal(validAttendanceSubmission.status, 201);
+    assert.equal((await validAttendanceSubmission.json()).item.status, "pending");
     const facultyOwnRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${facultyToken}` } });
     assert.equal(facultyOwnRecords.status, 200);
     const facultyCreatedRecord = await fetch(`${base}/portal/faculty/research`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "CI Faculty Research", details: "Faculty-owned submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
