@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../../lib/api";
+import { motion } from "framer-motion";
 import { BookOpen, FlaskConical, MapPin, Play, SlidersHorizontal } from "lucide-react";
 
 const groups = [
@@ -55,8 +56,10 @@ export default function CampusLifePage() {
 
   return (
     <main className="min-h-screen bg-[#F7F6F0] text-[#14231F]">
-      <section className="bg-[#10251E] py-24 text-white md:py-32">
-        <div className="container-wide">
+      <section className="relative isolate overflow-hidden bg-[#10251E] py-24 text-white md:py-32">
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-36 h-[440px] w-[440px] rounded-full border border-[#D8BD8A]/35" animate={{ rotate: 360 }} transition={{ duration: 9, repeat: Infinity, ease: "linear" }}><span className="absolute left-1/2 top-[-5px] h-3 w-3 -translate-x-1/2 rounded-full bg-[#D8BD8A] shadow-[0_0_18px_5px_rgba(216,189,138,.7)]" /></motion.div>
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-20 h-[310px] w-[310px] rounded-full border border-dashed border-white/30" animate={{ rotate: -360, scale: [1, 1.06, 1] }} transition={{ rotate: { duration: 7, repeat: Infinity, ease: "linear" }, scale: { duration: 3.5, repeat: Infinity, ease: "easeInOut" } }}><span className="absolute right-[18%] top-[18%] h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_14px_4px_rgba(255,255,255,.55)]" /></motion.div>
+        <div className="container-wide relative z-10">
           <p className="eyebrow text-[#D8BD8A]">JITS · Campus experience</p>
           <h1 className="mt-7 max-w-4xl text-4xl leading-tight sm:text-5xl md:text-7xl">Explore the spaces <i className="font-serif font-normal text-[#D8BD8A]">that shape you.</i></h1>
           <p className="mt-6 max-w-xl text-sm leading-7 text-white/65">Choose a campus area to discover facilities and browse department-specific laboratories.</p>
