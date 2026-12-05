@@ -353,6 +353,11 @@ test("visitor message reaches admissions staff and staff reply returns to visito
     const otherFacultyRecords = await fetch(`${base}/portal/faculty/research`, { headers: { Authorization: `Bearer ${otherFacultyToken}` } });
     assert.equal(otherFacultyRecords.status, 200);
     assert.ok(!(await otherFacultyRecords.json()).items.some(item => item._id === facultyRecord._id.toString()), "faculty members cannot read another faculty member's submissions");
+    const otherFacultyEditDenied = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${otherFacultyToken}` }, body: JSON.stringify({ title: "Unauthorized edit" }) });
+    assert.equal(otherFacultyEditDenied.status, 404, "faculty members cannot edit another faculty member's records");
+    const otherFacultyDeleteDenied = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${otherFacultyToken}` } });
+    assert.equal(otherFacultyDeleteDenied.status, 404, "faculty members cannot delete another faculty member's records");
+    assert.equal((await FacultyRecord.findById(facultyRecord._id)).title, "CI Research Submission", "another faculty member's record must remain unchanged");
     const editedRecord = await fetch(`${base}/portal/faculty/research/${facultyRecord._id}`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ title: "Updated CI Research Submission", data: { researchType: "Journal paper", publicationDate: "2026-11-30" } }) });
     assert.equal(editedRecord.status, 200);
     const facultyProfileUpdate = await fetch(`${base}/portal/faculty/profile`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${facultyToken}` }, body: JSON.stringify({ designation: "Assistant Professor", department: "CSE", bio: "Computer science educator", teachingVideo: "https://example.com/demo" }) });
