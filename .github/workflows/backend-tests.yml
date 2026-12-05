@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - stabilization/phase-1-implementation
+      - stabilization/jits-release-candidate
   pull_request:
     branches:
       - main
       - stabilization/phase-1-implementation
+      - stabilization/jits-release-candidate
 
 jobs:
   backend-tests:
@@ -120,6 +122,10 @@ jobs:
           grep -qi 'Jayamukhi\|JITS' /tmp/jits-about.html
           curl --fail --silent http://127.0.0.1:3000/departments > /dev/null
           docker compose -f docker-compose.staging.yml ps
+        env:
+          JWT_SECRET: jits-ci-compose-validation-secret-32-characters
       - name: Stop staging stack
         if: always()
         run: docker compose -f docker-compose.staging.yml down -v
+        env:
+          JWT_SECRET: jits-ci-compose-validation-secret-32-characters
