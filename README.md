@@ -69,6 +69,10 @@ Use a dedicated test database; never run tests against production data.
 
 For staging/production, configure `NODE_ENV=production`, a unique `JWT_SECRET` of at least 32 characters, the staging/production `MONGODB_URI`, and exact deployed frontend origin(s) in comma-separated `CLIENT_ORIGIN`. Set `TRUST_PROXY=1` only when the app is behind exactly one trusted reverse proxy; otherwise leave it at `0`. The API rejects production startup with a weak JWT secret or localhost CORS origin. Verify the deployed API with `curl --fail https://YOUR-STAGING-API/api/health`, then exercise login, admissions chat/enquiries, admin CRUD, faculty approval, student portal, attendance review and uploads using staging-only data. Verify MongoDB backup and restore before production launch.
 
+## Reproducible Docker staging
+
+A local staging stack is available with Docker Compose. Follow [docs/STAGING_WITH_DOCKER.md](docs/STAGING_WITH_DOCKER.md) to start the production-built frontend, API and isolated MongoDB database. The GitHub Actions workflow validates the Compose configuration and builds both container images. This is not a public cloud deployment; domain, HTTPS, cloud backups, object storage and production secrets management still need to be configured before launch.
+
 ## Main routes
 - `/` Home (redirects to About)
 - `/about` About JITS
