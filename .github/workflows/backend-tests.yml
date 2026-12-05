@@ -83,3 +83,18 @@ jobs:
         run: node scripts/responsive-smoke.mjs
         env:
           BASE_URL: http://127.0.0.1:3000
+
+  docker-staging:
+    name: Docker staging build validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Validate staging Compose configuration
+        run: docker compose -f docker-compose.staging.yml config --quiet
+        env:
+          JWT_SECRET: jits-ci-compose-validation-secret-32-characters
+      - name: Build backend container
+        run: docker build -t jits-backend:ci ./backend
+      - name: Build frontend container
+        run: docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:5001/api -t jits-frontend:ci ./frontend
