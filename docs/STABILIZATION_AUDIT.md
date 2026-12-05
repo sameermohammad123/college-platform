@@ -11,7 +11,8 @@
 - Content CRUD: colleges, departments, events, notices, faculty, placements and facilities. Integration tests cover CRUD lifecycles for these resources and public visibility rules for active/published/approved/verified content.
 - Student portal: student registration through the admin endpoint, login, portal access, academic data updates, attendance/results/hall-ticket fields and role isolation.
 - Faculty portal: faculty self-registration, admin approval before login, profile updates, faculty module submissions, validation and pending-review behavior.
-- Upload validation: content-signature checks for supported upload types.
+- Upload validation: content-signature checks for supported upload types, with unit tests for valid PDF signatures, spoofed extensions, mismatched MIME types, and rejection cleanup.
+- Faculty profile photo replacement: previous locally managed photos are removed after a successful replacement; newly uploaded files are removed if the account update fails.
 - Public website: root route redirects to the cinematic About page; responsive and loading/error states have been improved for placements, campus facilities, faculty directory, notices and student portal. Mobile navigation has expanded-state and focus semantics.
 
 ## Automated verification
