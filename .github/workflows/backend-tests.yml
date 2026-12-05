@@ -85,7 +85,7 @@ jobs:
           BASE_URL: http://127.0.0.1:3000
 
   docker-staging:
-    name: Docker staging build validation
+    name: Docker staging build and runtime validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -98,3 +98,28 @@ jobs:
         run: docker build -t jits-backend:ci ./backend
       - name: Build frontend container
         run: docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:5001/api -t jits-frontend:ci ./frontend
+      - name: Start complete staging stack
+        run: docker compose -f docker-compose.staging.yml up --build -d
+        env:
+          JWT_SECRET: jits-ci-compose-validation-secret-32-characters
+      - name: Verify API and website through running containers
+        run: |
+          set -eu
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:5001/api/health > /tmp/jits-api-health.json && curl --fail --silent http://127.0.0.1:3000/about > /tmp/jits-about.html; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              docker compose -f docker-compose.staging.yml ps
+              docker compose -f docker-compose.staging.yml logs --no-color
+              exit 1
+            fi
+            sleep 3
+          done
+          grep -q '"status":"ok"' /tmp/jits-api-health.json
+          grep -qi 'Jayamukhi\|JITS' /tmp/jits-about.html
+          curl --fail --silent http://127.0.0.1:3000/departments > /dev/null
+          docker compose -f docker-compose.staging.yml ps
+      - name: Stop staging stack
+        if: always()
+        run: docker compose -f docker-compose.staging.yml down -v

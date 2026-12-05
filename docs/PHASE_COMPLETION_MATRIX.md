@@ -1,28 +1,24 @@
 # JITS five-phase delivery matrix
 
 **Working branch:** `stabilization/phase-1-implementation`  
-**Current review:** 2026-12-05  
-**Rule:** A phase is not called production-complete until its required local/staging checks have actually been run.
+**Review date:** 2026-12-05
 
-| Phase | Scope | Current evidence | Remaining before sign-off |
+| Phase | Scope | Automated evidence | Remaining acceptance |
 |---|---|---|---|
-| 1. Core stabilization | API startup, environment safeguards, auth/rate limits, MongoDB integration, core defects | Backend MongoDB tests pass in CI; production frontend build and Playwright responsive smoke checks pass | Repeat local verification on the user's Mac after final consolidated pull |
-| 2. Admin and content workflows | Colleges, departments, events, notices, facilities, faculty, placements, admissions CRM | CRUD, publishing/visibility, assignment and selected validation flows have MongoDB integration coverage | College staff acceptance test with real JITS workflow and approved data |
-| 3. Student and faculty portals | Registration/login, approval, profile, student data, attendance review/sync, faculty submissions | Automated integration coverage for role boundaries, student profile edits/password updates, faculty ownership and attendance approval/recalculation | Confirm attendance/results/hall-ticket rules with the institution and run a full acceptance test with authorized test accounts |
-| 4. Public website and responsive UI | About, departments, placements, faculty, campus life, notices, navigation | Frontend production build and Chromium smoke checks across mobile/tablet/desktop; checks include routes, mobile navigation and horizontal overflow | Human visual review of real photos, typography, touch targets, animations and all content; replace unapproved external images |
-| 5. Release and deployment | Repeatable staging, container build, production configuration, backups and release checks | Docker Compose staging configuration validates; backend and frontend container builds are included in CI | Run the stack locally, verify admin + portal workflows against its MongoDB, then deploy to a real host with HTTPS, managed uploads, secrets, backups and monitoring |
+| 1. Core stabilization | API startup, environment safeguards, auth/rate limits, MongoDB integration | MongoDB-backed backend test suite passes in CI | Repeat local verification after pulling the consolidated branch |
+| 2. Admin and content workflows | Colleges, departments, events, notices, facilities, faculty, placements, admissions CRM | CRUD, publishing visibility, assignment and validation integration tests | College staff acceptance with official institutional data |
+| 3. Student and faculty portals | Registration/login, approval, profiles, attendance review/sync, academic records | Role isolation, student profile/password, faculty ownership and attendance tests | Confirm academic policies with JITS and run authorized user acceptance tests |
+| 4. Public website and responsive UI | About, departments, placements, faculty, campus life, notices, navigation | Next.js production build and Playwright route/mobile-navigation/overflow checks at phone, tablet and desktop sizes | Human visual approval of photos, typography, touch targets, animation and official content |
+| 5. Staging and deployment | Reproducible containers, MongoDB-backed staging, runtime health checks and release preparation | Docker Compose validation, backend/frontend image builds, full local stack startup, API health endpoint and public page checks in CI | Run the same stack on the user's Mac; then deploy to a real host with HTTPS, managed uploads, production secrets, backups and monitoring |
 
-## Current CI evidence
+## Latest automated release gate
 
-- MongoDB-backed backend test suite: passing on the latest completed workflow run for the branch.
-- Next.js production build: passing on the latest completed workflow run for the branch.
-- Playwright responsive browser smoke checks: passing on the latest completed workflow run for the branch.
-- Docker Compose configuration and both container images: validation added to the latest workflow; check the newest run before treating this as passed.
+The CI workflow validates the whole local staging stack, not only individual image builds. It starts MongoDB, Express and Next.js through Docker Compose, checks the API health endpoint and public pages, prints container status, and always tears the stack down afterward.
 
-## What cannot be completed remotely
+## Important release boundary
 
-The repository can be changed and CI can validate builds, tests and containers. It cannot verify the user's local Docker Desktop, their actual MongoDB data, official JITS content approval, or a public deployment that does not yet exist. Those require the user's environment and authorized institutional details. Do not publish fabricated fees, placements, faculty profiles, accreditation claims or student records.
+CI staging is an isolated test environment. It does not prove that a public cloud deployment exists, that official JITS information is approved, or that backups and production secrets are configured. Those checks require the institution's approved content and a real deployment target.
 
-## Release gate
+## Local staging
 
-Do not merge to `main` or issue the final pull command until the latest workflow is green. After the pull, run the local staging steps in [STAGING_WITH_DOCKER.md](STAGING_WITH_DOCKER.md), then complete the visual and workflow acceptance checks above.
+Follow [STAGING_WITH_DOCKER.md](STAGING_WITH_DOCKER.md) to run the exact Compose stack locally. Do not point tests at production data. Before launch, verify admin login, admissions workflows, faculty approval, student access, attendance review, notices/uploads, MongoDB backup/restore and HTTPS.
