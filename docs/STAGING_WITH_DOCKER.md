@@ -27,7 +27,13 @@ To use a different frontend origin or API URL, set `CLIENT_ORIGIN` and `NEXT_PUB
 docker compose -f docker-compose.staging.yml exec backend sh
 ```
 
-Inside the backend container, configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in the environment before running `npm run create-admin`. Do not use demo or shared credentials.
+Run the seed command with your own credentials (replace the example values; never commit or share them):
+
+\`\`\`bash
+docker compose -f docker-compose.staging.yml exec -e ADMIN_NAME='JITS Administrator' -e ADMIN_EMAIL='your-admin-email@example.com' -e ADMIN_PASSWORD='your-unique-strong-password' backend npm run create-admin
+\`\`\`
+
+Use a unique password and change it if it has been exposed.
 
 ## Stop and reset
 
