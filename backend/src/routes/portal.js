@@ -23,7 +23,7 @@ const requiredByModule={timetable:["day","subject","section","startTime","endTim
 function validateModule(module,data){const required=requiredByModule[module]||[];for(const key of required){const value=data?.[key];if(value===undefined||value===null||value===""||(Array.isArray(value)&&!value.length))return key;}return null;}
 function validateAttendanceEntries(data){
  const entries=data?.attendanceEntries;
- if(!Array.isArray(entries)||entries.some(x=>!x.studentName||!x.rollNumber||!["present","absent","late"].includes(x.status)))return "Add valid student names, roll numbers and attendance statuses";
+ if(!Array.isArray(entries)||entries.some(x=>!String(x.studentName||"").trim()||!String(x.rollNumber||"").trim()||!["present","absent","late"].includes(String(x.status||"").trim().toLowerCase())))return "Add valid student names, roll numbers and attendance statuses";
  const rollNumbers=entries.map(x=>String(x.rollNumber).trim().toUpperCase());
  if(new Set(rollNumbers).size!==rollNumbers.length)return "Each student can appear only once in an attendance record";
  return null;
