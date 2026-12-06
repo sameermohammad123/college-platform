@@ -70,8 +70,7 @@ router.post("/portal/login",portalLoginLimiter,async(req,res,next)=>{
   if(!email||!password||!["student","faculty"].includes(role)) return res.status(400).json({message:"Choose a portal and enter email and password"});
   const user=await PortalUser.findOne({email:String(email).toLowerCase().trim(),role});
   if(!user||!(await bcrypt.compare(password,user.passwordHash))) return res.status(401).json({message:"Invalid email or password"});
-  if(role==="faculty"&&user.facultyApproval==="pending") return res.status(403).json({message:"Your faculty account is awaiting administrator approval."});
-  if(role==="faculty"&&user.facultyApproval==="rejected") return res.status(403).json({message:"Your faculty registration was not approved. Please contact the college administrator."});
+  if(role==="faculty"&&user.facultyApproval!=="approved") return res.status(403).json({message:user.facultyApproval==="rejected"?"Your faculty registration was not approved. Please contact the college administrator.":"Your faculty account is awaiting administrator approval."});
   if(!user.active) return res.status(403).json({message:"Your account is inactive. Please contact the college administration."});
   const token=jwt.sign({sub:user._id.toString(),role:user.role,kind:"portal"},process.env.JWT_SECRET,{expiresIn:"1d"});
   res.json({token,user:{id:user._id,name:user.name,email:user.email,role:user.role}});
