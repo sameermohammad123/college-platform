@@ -98,8 +98,13 @@ router.post("/notices", requireRole("super_admin", "editor"), async (req, res, n
 });
 router.put("/notices/:id", requireRole("super_admin", "editor"), async (req, res, next) => {
   try {
+    const previous = await Notice.findById(req.params.id);
+    if (!previous) return res.status(404).json({ message: "Notice not found" });
     const item = await Notice.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ message: "Notice not found" });
+    if (previous.attachmentUrl && previous.attachmentUrl !== item.attachmentUrl) {
+      await removeManagedUpload(previous.attachmentUrl);
+    }
     res.json({ item });
   } catch (error) { next(error); }
 });
