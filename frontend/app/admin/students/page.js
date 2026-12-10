@@ -21,6 +21,7 @@ const emptyForm = {
   mobile: "",
   password: "",
   rollNumber: "",
+  section: "",
   department: "",
   semester: "",
   hallTicketUrl: "",
@@ -93,6 +94,7 @@ export default function AdminStudentsPage() {
       email: student.email || "",
       mobile: student.mobile || "",
       rollNumber: student.rollNumber || "",
+      section: student.section || "",
       department: student.department || "",
       semester: student.semester || "",
       hallTicketUrl: student.hallTicketUrl || "",
@@ -316,6 +318,9 @@ export default function AdminStudentsPage() {
             {field("Roll number", "rollNumber", form.rollNumber, (v) =>
               setForm((p) => ({ ...p, rollNumber: v })),
             )}
+            {field("Section", "section", form.section, (v) =>
+              setForm((p) => ({ ...p, section: v })),
+            )}
             {field("Department", "department", form.department, (v) =>
               setForm((p) => ({ ...p, department: v })),
             )}
@@ -493,6 +498,9 @@ export default function AdminStudentsPage() {
                           "rollNumber",
                           editForm.rollNumber,
                           (v) => setEditForm((p) => ({ ...p, rollNumber: v })),
+                        )}
+                        {field("Section", "section", editForm.section, (v) =>
+                          setEditForm((p) => ({ ...p, section: v })),
                         )}
                         {field(
                           "Department",
