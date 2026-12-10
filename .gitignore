@@ -5,3 +5,10 @@ node_modules
 .DS_Store
 backend/uploads/*
 !backend/uploads/.gitkeep
+
+# Environment files and backups
+.env.*
+!.env.example
+
+# Logs
+*.log
