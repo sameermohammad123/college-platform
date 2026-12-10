@@ -7,6 +7,7 @@ const portalUserSchema=new mongoose.Schema({
  role:{type:String,enum:["student","faculty"],required:true},
  facultyApproval:{type:String,enum:["pending","approved","rejected"],default:"approved"},
  rollNumber:{type:String,default:"",trim:true},
+ section:{type:String,default:"",trim:true},
  department:{type:String,default:""},
  semester:{type:String,default:""},
  attendance:[{subject:String,percentage:Number}],
