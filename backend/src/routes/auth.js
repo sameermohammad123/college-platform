@@ -133,7 +133,7 @@ router.post("/portal/reset-password", passwordResetLimiter, async (req, res, nex
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student", "faculty"].includes(role) || !/^\d{6}$/.test(otp) || password.length < 8) {
       return res.status(400).json({ message: "Enter the 6-digit OTP and a new password with at least 8 characters." });
     }
-    const user = await PortalUser.findOne({ email, role, active: true });
+    const user = await PortalUser.findOne({ email, role, active: true }).select("+resetOtpHash +resetOtpExpiresAt +resetOtpRequestedAt +resetOtpAttempts");
     if (!user || !user.resetOtpHash || !user.resetOtpExpiresAt) {
       return res.status(400).json({ message: "The code is invalid or expired. Request a new code." });
     }
