@@ -88,7 +88,7 @@ router.post("/portal/forgot-password", passwordResetLimiter, async (req, res, ne
     if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
       return res.status(503).json({ message: "Password reset email is not configured yet. Please contact the JITS administrator." });
     }
-    const user = await PortalUser.findOne({ email, role, active: true });
+    const user = await PortalUser.findOne({ email, role, active: true }).select("+resetOtpHash +resetOtpExpiresAt +resetOtpRequestedAt +resetOtpAttempts");
     const genericMessage = "If an active account matches these details, a one-time password has been sent to its registered email.";
     if (!user) return res.json({ message: genericMessage });
     const now = Date.now();
