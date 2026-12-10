@@ -40,7 +40,13 @@ router.get("/faculty/attendance/roster",portalAuth,requireFaculty,async(req,res,
  if(!subject||!section)return res.status(400).json({message:"Choose a subject and section."});
  const assigned=await FacultyRecord.findOne({faculty:req.portalUser._id,module:"timetable",status:"approved","data.subject":subject,"data.section":section}).select("_id").lean();
  if(!assigned)return res.status(403).json({message:"This subject and section are not in your approved faculty timetable. Contact the administrator to confirm your allocation."});
- const escapedSection=section.replace(/[.*+?^${}()|[\]\\]/g,"\\router.get("/faculty/:module",portalAuth,requireFaculty,async(req,res,next)=>");
+ const filter={role:"student",active:true,section:section};
+ if(req.portalUser.department)filter.department=req.portalUser.department;
+ if(semester)filter.semester=semester;
+ const students=await PortalUser.find(filter).select("name rollNumber section department semester").sort({rollNumber:1,name:1}).lean();
+ res.json({items:students.map(student=>({_id:student._id,name:student.name,rollNumber:student.rollNumber,section:student.section,department:student.department,semester:student.semester}))});
+ }catch(e){next(e);}});
+router.get("/faculty/:module",portalAuth,requireFaculty,async(req,res,next)=>");
  const filter={role:"student",active:true,section:new RegExp("^"+escapedSection+"$","i")};
  if(req.portalUser.department){const escapedDepartment=String(req.portalUser.department).replace(/[.*+?^${}()|[\]\\]/g,"\\router.get("/faculty/:module",portalAuth,requireFaculty,async(req,res,next)=>");filter.department=new RegExp("^"+escapedDepartment+"$","i");}
  if(semester)filter.semester=semester;
