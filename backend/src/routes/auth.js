@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
@@ -23,6 +24,14 @@ const facultyRegistrationLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many faculty registration attempts. Please try again later." }
+});
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many password reset requests. Please try again later." }
 });
 
 const portalLoginLimiter = rateLimit({
@@ -62,6 +71,100 @@ router.post("/faculty/register", facultyRegistrationLimiter, async (req,res,next
   await PortalUser.create({name,email,mobile,passwordHash:await bcrypt.hash(password,12),role:"faculty",facultyApproval:"pending",active:false});
   res.status(201).json({message:"Your faculty registration has been submitted. The JITS administrator must approve your account before you can sign in.",pendingApproval:true});
  } catch(error){next(error);}
+});
+
+
+function otpDigest(email, role, otp) {
+  return createHash("sha256").update(`${process.env.JWT_SECRET}:${email}:${role}:${otp}`).digest();
+}
+
+router.post("/portal/forgot-password", passwordResetLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const role = String(req.body?.role || "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student", "faculty"].includes(role)) {
+      return res.status(400).json({ message: "Enter a valid email and choose Student or Faculty." });
+    }
+    if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
+      return res.status(503).json({ message: "Password reset email is not configured yet. Please contact the JITS administrator." });
+    }
+    const user = await PortalUser.findOne({ email, role, active: true });
+    const genericMessage = "If an active account matches these details, a one-time password has been sent to its registered email.";
+    if (!user) return res.json({ message: genericMessage });
+    const now = Date.now();
+    if (user.resetOtpRequestedAt && now - user.resetOtpRequestedAt.getTime() < 60 * 1000) {
+      return res.json({ message: genericMessage });
+    }
+    const otp = String(randomInt(0, 1000000)).padStart(6, "0");
+    user.resetOtpHash = otpDigest(email, role, otp).toString("hex");
+    user.resetOtpExpiresAt = new Date(now + 10 * 60 * 1000);
+    user.resetOtpRequestedAt = new Date(now);
+    user.resetOtpAttempts = 0;
+    await user.save();
+    const mailResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM,
+        to: [email],
+        subject: "Your JITS Portal password reset code",
+        text: `Your JITS Portal verification code is ${otp}. It expires in 10 minutes. If you did not request this, ignore this email.`
+      })
+    });
+    if (!mailResponse.ok) {
+      user.resetOtpHash = undefined;
+      user.resetOtpExpiresAt = undefined;
+      user.resetOtpRequestedAt = undefined;
+      user.resetOtpAttempts = 0;
+      await user.save();
+      console.error("Password reset email provider rejected the request:", await mailResponse.text());
+      return res.status(502).json({ message: "We could not send the verification email. Please try again later." });
+    }
+    return res.json({ message: genericMessage });
+  } catch (error) { next(error); }
+});
+
+router.post("/portal/reset-password", passwordResetLimiter, async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const role = String(req.body?.role || "");
+    const otp = String(req.body?.otp || "").trim();
+    const password = String(req.body?.password || "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student", "faculty"].includes(role) || !/^\d{6}$/.test(otp) || password.length < 8) {
+      return res.status(400).json({ message: "Enter the 6-digit OTP and a new password with at least 8 characters." });
+    }
+    const user = await PortalUser.findOne({ email, role, active: true });
+    if (!user || !user.resetOtpHash || !user.resetOtpExpiresAt) {
+      return res.status(400).json({ message: "The code is invalid or expired. Request a new code." });
+    }
+    if (user.resetOtpExpiresAt.getTime() < Date.now()) {
+      user.resetOtpHash = undefined;
+      user.resetOtpExpiresAt = undefined;
+      user.resetOtpAttempts = 0;
+      await user.save();
+      return res.status(400).json({ message: "The code has expired. Request a new code." });
+    }
+    const expected = Buffer.from(user.resetOtpHash, "hex");
+    const actual = otpDigest(email, role, otp);
+    const valid = expected.length === actual.length && timingSafeEqual(expected, actual);
+    if (!valid) {
+      user.resetOtpAttempts = (user.resetOtpAttempts || 0) + 1;
+      if (user.resetOtpAttempts >= 5) {
+        user.resetOtpHash = undefined;
+        user.resetOtpExpiresAt = undefined;
+        user.resetOtpAttempts = 0;
+      }
+      await user.save();
+      return res.status(400).json({ message: "The code is incorrect or expired. Check it and try again." });
+    }
+    user.passwordHash = await bcrypt.hash(password, 12);
+    user.resetOtpHash = undefined;
+    user.resetOtpExpiresAt = undefined;
+    user.resetOtpRequestedAt = undefined;
+    user.resetOtpAttempts = 0;
+    await user.save();
+    return res.json({ message: "Password reset successful. You can now sign in with your new password." });
+  } catch (error) { next(error); }
 });
 
 router.post("/portal/login",portalLoginLimiter,async(req,res,next)=>{
