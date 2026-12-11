@@ -85,7 +85,7 @@ router.post("/portal/forgot-password", passwordResetLimiter, async (req, res, ne
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student", "faculty"].includes(role)) {
       return res.status(400).json({ message: "Enter a valid email and choose Student or Faculty." });
     }
-    if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
+    if (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM) {
       return res.status(503).json({ message: "Password reset email is not configured yet. Please contact the JITS administrator." });
     }
     const user = await PortalUser.findOne({ email, role, active: true }).select("+resetOtpHash +resetOtpExpiresAt +resetOtpRequestedAt +resetOtpAttempts");
@@ -101,14 +101,21 @@ router.post("/portal/forgot-password", passwordResetLimiter, async (req, res, ne
     user.resetOtpRequestedAt = new Date(now);
     user.resetOtpAttempts = 0;
     await user.save();
-    const mailResponse = await fetch("https://api.resend.com/emails", {
+    const mailResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      headers: {
+        "api-key": process.env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
       body: JSON.stringify({
-        from: process.env.MAIL_FROM,
-        to: [email],
+        sender: {
+          name: "JITS Portal",
+          email: process.env.MAIL_FROM
+        },
+        to: [{ email }],
         subject: "Your JITS Portal password reset code",
-        text: `Your JITS Portal verification code is ${otp}. It expires in 10 minutes. If you did not request this, ignore this email.`
+        textContent: `Your JITS Portal verification code is ${otp}. It expires in 10 minutes. If you did not request this, ignore this email.`
       })
     });
     if (!mailResponse.ok) {
@@ -117,7 +124,7 @@ router.post("/portal/forgot-password", passwordResetLimiter, async (req, res, ne
       user.resetOtpRequestedAt = undefined;
       user.resetOtpAttempts = 0;
       await user.save();
-      console.error("Password reset email provider rejected the request:", await mailResponse.text());
+      console.error("Brevo password reset email request failed:", await mailResponse.text());
       return res.status(502).json({ message: "We could not send the verification email. Please try again later." });
     }
     return res.json({ message: genericMessage });
